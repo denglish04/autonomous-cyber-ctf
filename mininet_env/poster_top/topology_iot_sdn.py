@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """SDN / edge / IoT topology modeled on the paper's Fig. 1.
 
-  Control plane : Ryu controller (+ defender PPO agent running beside it, not a Mininet node)
+  Control plane : OpenFlow controller (os-ken/Ryu) + defender PPO agent running beside it, not a Mininet node
   Data plane    : 3 core OpenFlow switches -> edge servers + honeypots -> access points -> IoT
   Attacker      : enters through an access point (--entry ap) or an edge segment (--entry edge)
 
 Usage
-  python3 topology_sdn_iot.py --draw topology.png       # poster figure, works anywhere (matplotlib only)
-  sudo python3 topology_sdn_iot.py --entry ap            # live network (Linux + Mininet + OVS)
-  sudo python3 topology_sdn_iot.py --entry edge --no-cli
+  python3 topology_iot_sdn.py --draw topology.png            # poster figure (matplotlib only)
+  sudo python3 topology_iot_sdn.py --entry ap                # needs a controller on 127.0.0.1:6653
+  sudo python3 topology_iot_sdn.py --ctrl standalone         # no controller needed (chain topology, no loops)
+  sudo python3 topology_iot_sdn.py --ctrl ovs --no-cli       # built-in OVS test controller
 """
 import argparse
 from functools import partial
@@ -29,15 +30,21 @@ IOT = [  # (host, access point, device kind)
 ATTACKER = {"name": "atk", "ip": "10.0.9.1", "entry": {"ap": "ap5", "edge": "s3"}}
 
 
-def build_net(entry, ctrl_ip, ctrl_port):
+def build_net(entry, ctrl_mode, ctrl_ip, ctrl_port):
     # Imported here so --draw works on machines without Mininet (e.g. macOS)
     from mininet.net import Mininet
-    from mininet.node import RemoteController, OVSSwitch
+    from mininet.node import OVSController, OVSSwitch, RemoteController
     from mininet.link import TCLink
 
-    switch = partial(OVSSwitch, protocols="OpenFlow13")
-    net = Mininet(controller=None, switch=switch, link=TCLink, autoSetMacs=True)
-    net.addController("c0", controller=RemoteController, ip=ctrl_ip, port=ctrl_port)
+    if ctrl_mode == "remote":
+        switch = partial(OVSSwitch, protocols="OpenFlow13")
+        net = Mininet(controller=None, switch=switch, link=TCLink, autoSetMacs=True)
+        net.addController("c0", controller=RemoteController, ip=ctrl_ip, port=ctrl_port)
+    elif ctrl_mode == "ovs":
+        net = Mininet(controller=OVSController, switch=OVSSwitch, link=TCLink, autoSetMacs=True)
+    else:  # standalone: switches act as plain learning switches (safe here: the core is a chain, no loops)
+        switch = partial(OVSSwitch, failMode="standalone")
+        net = Mininet(controller=None, switch=switch, link=TCLink, autoSetMacs=True)
 
     # explicit dpids: Mininet derives them from name digits, so s1 and ap1 would collide
     for name, dpid in CORE.items():
@@ -75,10 +82,13 @@ def draw(path, entry):
     for s in CORE:
         xs = [pos[a][0] for a, (c, _) in APS.items() if c == s]
         pos[s] = (sum(xs) / len(xs), 3)
+    # keep servers/honeypots clear of the switch->AP lines (wider offset when only one AP hangs off the switch)
+    def off(c):
+        return 0.25 if sum(1 for _, (cc, _) in APS.items() if cc == c) > 1 else 0.45
     for n, (c, _) in EDGE_SERVERS.items():
-        pos[n] = (pos[c][0] - 0.3, 2)
+        pos[n] = (pos[c][0] - off(c), 2)
     for n, (c, _) in HONEYPOTS.items():
-        pos[n] = (pos[c][0] + 0.3, 2)
+        pos[n] = (pos[c][0] + off(c), 2)
     cx = sum(pos[s][0] for s in CORE) / len(CORE)
     pos["ctrl"] = (cx, 4.4)
     pos["def"] = (cx + 2.8, 4.4)
@@ -113,7 +123,7 @@ def draw(path, entry):
         ax.scatter([pos[n][0] for n in names], [pos[n][1] for n in names],
                    c=color, marker=marker, s=size, zorder=3)
 
-    labels = {"ctrl": "Ryu\nSDN controller", "def": "Defender\nRL agent (PPO)",
+    labels = {"ctrl": "OpenFlow\nSDN controller", "def": "Defender\nRL agent (PPO)",
               "atk": "Attacker\nRL agent (PPO)", **{n: f"{n}\n{k}" for n, _, k in IOT}}
     for n, (x, y) in pos.items():
         dy = -26 if n in iot_names else (22 if n in ("ctrl", "def", "atk") else 13)
@@ -135,6 +145,9 @@ def draw(path, entry):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--entry", choices=["ap", "edge"], default="ap", help="attacker entry point")
+    p.add_argument("--ctrl", choices=["remote", "ovs", "standalone"], default="remote",
+                   help="remote=external controller (default), ovs=built-in test controller, "
+                        "standalone=no controller")
     p.add_argument("--ctrl-ip", default="127.0.0.1")
     p.add_argument("--ctrl-port", type=int, default=6653)
     p.add_argument("--draw", metavar="PNG", help="render the topology diagram and exit (no Mininet needed)")
@@ -146,12 +159,16 @@ def main():
         return
 
     from mininet.cli import CLI
-    from mininet.log import setLogLevel
+    from mininet.log import setLogLevel, error
 
     setLogLevel("info")
-    net = build_net(args.entry, args.ctrl_ip, args.ctrl_port)
+    net = build_net(args.entry, args.ctrl, args.ctrl_ip, args.ctrl_port)
     net.start()
     try:
+        if args.ctrl == "remote" and not net.waitConnected(timeout=15):
+            error(f"*** Switches never connected to a controller at {args.ctrl_ip}:{args.ctrl_port}. "
+                  "Start the controller first, or use --ctrl standalone / --ctrl ovs.\n")
+            return
         net.pingAll()  # first pass may drop packets while the controller learns hosts
         net.pingAll()
         if not args.no_cli:
