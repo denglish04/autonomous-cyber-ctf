@@ -1,4 +1,5 @@
-#### RL-GNN AGENTS IN CYBER BATTLE SIM
+#### Graph Neural Networks for Context-Aware Reinforcement Learning in Adversarial Cyber Network Simulation
+
 This is a cyber battle simulator training RL-Agents with GNN context against each other.
     - Both Agents are provided with GNN layers to interpret the network topology during the simulation
     - The defensive agent is provided with a graph topology of the whole network 
@@ -35,6 +36,8 @@ This is a cyber battle simulator training RL-Agents with GNN context against eac
     | False Flood Alarm  |  - 15    | Flags legit traffic spike and Rate Limit Port on clean host |
     | Missed Flood       |  - 25/40 | Flood occurs with no response, costs def what attr gains    |
     ----------------------------------------------------------------------------------------------|
+
+
 
 # Mininet State Space
 The state space is configured using MININET and 
@@ -151,9 +154,17 @@ cyberbattle-gnn/
     └── (episode logs, checkpoints, outcome traces — gitignored)
 
 
-# Goals 
+# GOALS
 Compare Rl-Agent Defender against Deeplearning GNN Encoder RL-Agent 
 - Win rate over training episodes (learning curves)	Basic sample efficiency — does GNN converge faster/to a higher win rate? 
 - Detection precision/recall curve (for the defender’s flood/compromise inference)	Does the GNN’s relational signal produce a better precision/recall tradeoff than a flat baseline computing suspicion per-host independently?
 - Wall-clock/sample efficiency	GNNs are often slower to train per-step but may need fewer episodes to reach a given win rate — worth reporting both axes honestly rather than cherry-picking whichever favors your hypothesis
 
+# POSTER
+    - abstract 
+    - Introduction 
+    - Methodology
+    - (your attacker/defender/GNN pipeline), 
+    - Architecture diagram placeholder, 
+    - Results, 
+    - Conclusion
