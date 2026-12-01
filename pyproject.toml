@@ -6,4 +6,20 @@ dependencies = [
     "matplotlib>=3.11.2",
     "mininet>=2.3.0.dev6",
     "numpy>=2.5.4",
+    "torch>=2.9",      # cp314 CPU wheels exist (torch 2.9/2.10); GNN + DQN
+    "pyyaml>=6.0",     # reward_tables.yaml / config loading
+]
+
+# Real-Mininet track only (needs root + system tools: nmap, hping3, nc, tc, iptables).
+# Metasploit path also needs a running msfrpcd.
+[project.optional-dependencies]
+realtrack = [
+    "scapy>=2.8.0",
+    "pymetasploit3>=1.0",
+]
+# Optional multi-agent env wrappers. Hand-rolled self-play does not require these;
+# they may lag on Python 3.14 (preflight reports availability).
+rl-extra = [
+    "pettingzoo>=1.24",
+    "gymnasium>=1.0",
 ]
