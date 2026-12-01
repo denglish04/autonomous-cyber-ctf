@@ -1,0 +1,490 @@
+"""Abstract, fast simulator backend for the cyber-battle game.
+
+A pure-python state machine that implements the README reward-table dynamics
+without touching Mininet. Exploit/flood/detection outcomes are drawn from a
+seeded RNG. The *same* observation/action/reward contract is implemented by
+``mininet_backend`` (where the booleans come from real probes instead of draws),
+so one agent trains on either.
+
+Discovery is graph-structured: the attacker starts attached to its entry node and
+can only act on *reachable* nodes; scanning and compromising hosts expand the
+reachable frontier along physical links. That multi-hop structure is exactly
+what a GNN encoder can exploit over a flat MLP.
+
+Terminal conditions
+  * attacker compromises the crown-jewel edge server      -> attacker wins
+  * attacker exploits a honeypot or a defender-armed trap -> defender wins
+  * step budget exhausted with the jewel uncompromised    -> defender wins (survival)
+
+Detection has teeth: a port/block defense on a *detectable* compromised host (its
+suspicion past SUSPICION_INTERDICT) evicts the foothold — rolling back pivot
+progress and hardening the port — so a noisy attacker is pushed toward the survival
+loss and stealth gains value. Eviction is not itself terminal; it feeds the clock.
+"""
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from ..graph_state.topology_spec import Topology
+from ..graph_state.feature_schema import AttackerAction as AA, DefenderAction as DA
+from .rewards import Rewards
+
+# ---- tunable outcome probabilities (abstract sim) ------------------------- #
+P_EXPLOIT_BASE = 0.90        # vuln open, not rate-limited
+P_EXPLOIT_RATELIMITED = 0.40
+P_FLOOD_DETECT_MITIGATED = 0.85   # defender has rate-limit-port/block on the node
+P_FLOOD_DETECT_PASSIVE = 0.12     # no standing mitigation
+VULN_FRACTION = 0.5          # fraction of real (non-honeypot) hosts that are vulnerable
+INIT_RADIUS = 2              # hops from entry the attacker can see at episode start
+SCAN_RADIUS = 1             # recon reveals the scanned host's immediate neighbourhood
+COMPROMISE_RADIUS = 3       # a foothold opens the next switch segment (lateral movement)
+SUSPICION_SCAN = 0.05
+SUSPICION_EXPLOIT = 0.35
+SUSPICION_FLOOD = 0.5
+SUSPICION_DECAY = 0.90
+SUSPICION_INTERDICT = 0.50   # a port/block defense on a compromised host above this
+                             # suspicion detects + rolls back the foothold (eviction).
+                             # Tuned so ONE clean exploit per pivot (peak susp ~0.36)
+                             # stays below it, but re-exploiting/flooding/noise trips it.
+
+
+@dataclass
+class HostState:
+    name: str
+    node_id: int
+    kind: str
+    is_honeypot: bool = False
+    vuln_port: int | None = None
+    open_ports: set = field(default_factory=set)
+    compromised: bool = False
+    # defender mitigations (persistent until changed)
+    trap_armed: bool = False
+    port_closed: bool = False
+    rate_limited_port: bool = False
+    blocked: bool = False
+    # defender inference
+    suspicion: float = 0.0
+    # transient per-step bookkeeping
+    attacker_touched: bool = False
+    flooding: bool = False
+    flood_disrupted: bool = False   # already disrupted -> re-flooding yields nothing
+    # attacker knowledge (what the attacker has learned about this host)
+    k_discovered: bool = False
+    k_scanned: bool = False
+    k_vuln_known: bool = False
+    k_owned: bool = False
+    k_trap_known: bool = False
+
+
+PORT_POOL = [21, 22, 23, 80, 139, 443, 445, 3306, 8080]
+
+
+class SimBackend:
+    name = "sim"
+
+    def __init__(self, topo: Topology | None = None, max_steps: int = 200,
+                 rewards: Rewards | None = None):
+        self.topo = topo or Topology()
+        self.max_steps = max_steps
+        self.R = rewards or Rewards()
+        self.rng = np.random.default_rng(0)
+        self._reset_state()
+
+    # --------------------------------------------------------------------- #
+    def _reset_state(self):
+        self.step_i = 0
+        self.done = False
+        self.winner = None
+        self.attacker_ip = self.topo.ip.get(self.topo.attacker_name, "10.0.9.1")
+        self.rate_limited_ips: set[str] = set()
+        self.hosts: dict[str, HostState] = {}
+
+    def reset(self, seed: int | None = None):
+        if seed is not None:
+            self.rng = np.random.default_rng(seed)
+        self._reset_state()
+        t = self.topo
+
+        # build host states
+        real_hosts = []
+        for n in t.attackable:
+            kind = t.kind[n]
+            is_hp = kind == "honeypot"
+            nports = int(self.rng.integers(1, 4))
+            ports = set(self.rng.choice(PORT_POOL, size=nports, replace=False).tolist())
+            hs = HostState(name=n, node_id=t.index[n], kind=kind,
+                           is_honeypot=is_hp, open_ports=ports)
+            self.hosts[n] = hs
+            if not is_hp:
+                real_hosts.append(hs)
+
+        # Vulnerability model: edge servers run the vulnerable backbone software
+        # (always exploitable, so a path to the crown always exists); IoT hosts
+        # are vulnerable with probability VULN_FRACTION; honeypots never.
+        for hs in real_hosts:
+            vuln = (hs.kind == "edge_server") or \
+                   (hs.kind == "iot" and self.rng.random() < VULN_FRACTION)
+            if vuln:
+                hs.vuln_port = int(self.rng.choice(list(hs.open_ports)))
+
+        # crown jewel = the edge server farthest (hops) from entry
+        self.crown = self._pick_crown(real_hosts)
+
+        # initial reachable frontier = everything within INIT_RADIUS of entry
+        self.reachable: set[int] = set()
+        self.reachable.add(t.index[t.attacker_name])
+        self._reveal_within(t.index[t.entry], INIT_RADIUS)
+        return self.observation()
+
+    def _pick_crown(self, real_hosts):
+        """Vulnerable edge_server with the largest hop distance from entry."""
+        t = self.topo
+        dist = self._bfs_dist(t.index[t.entry])
+        cands = [h for h in real_hosts if h.kind == "edge_server"]
+        if not cands:
+            cands = real_hosts
+        cands.sort(key=lambda h: dist.get(h.node_id, 0), reverse=True)
+        return cands[0].name
+
+    def _bfs_dist(self, src):
+        t = self.topo
+        dist = {src: 0}
+        q = deque([src])
+        while q:
+            u = q.popleft()
+            for v in t.neighbors(u):
+                if v not in dist:
+                    dist[v] = dist[u] + 1
+                    q.append(v)
+        return dist
+
+    def _mark_discovered(self):
+        """Any attackable node currently in reachable becomes known to attacker."""
+        for n, hs in self.hosts.items():
+            if hs.node_id in self.reachable:
+                hs.k_discovered = True
+
+    def _reveal_within(self, center_id, radius):
+        """Add every node within `radius` hops of center to the reachable set."""
+        dist = self._bfs_dist(center_id)
+        for nid, d in dist.items():
+            if d <= radius:
+                self.reachable.add(nid)
+        self._mark_discovered()
+
+    def _recompute_reachable(self):
+        """Rebuild the reachable frontier from scratch = entry + every currently
+        held foothold. Called after an eviction so a lost pivot retracts the parts
+        of the frontier it had opened. Knowledge (k_discovered) is monotonic and is
+        never rolled back — only reachability (what can still be exploited) shrinks."""
+        t = self.topo
+        self.reachable = {t.index[t.attacker_name]}
+        self._reveal_within(t.index[t.entry], INIT_RADIUS)
+        for hs in self.hosts.values():
+            if hs.compromised:
+                self._reveal_within(hs.node_id, COMPROMISE_RADIUS)
+
+    # --------------------------------------------------------------------- #
+    # Action validity masks
+    # --------------------------------------------------------------------- #
+    def attacker_valid(self):
+        """bool array [n_action_types, n_targets]."""
+        t = self.topo
+        n_types = len(AA)
+        mask = np.zeros((n_types, t.n_targets), dtype=bool)
+        for n, hs in self.hosts.items():
+            ti = t.attackable_index[n]
+            if hs.k_discovered and not hs.k_owned:
+                mask[AA.SCAN, ti] = True
+                # exploiting/flooding a host requires a *currently held* foothold
+                # adjacent to it (it must be in the live reachable frontier). Losing
+                # the pivot to eviction retracts reachability and closes the path,
+                # so detection actually gates whether the attacker can reach the crown.
+                if hs.k_scanned and hs.node_id in self.reachable:
+                    mask[AA.EXPLOIT, ti] = True
+                    mask[AA.FLOOD, ti] = True
+        # global (typeless) actions: valid at any target slot but we canonicalise
+        # on target 0.
+        mask[AA.CANCEL_EXPLOIT, 0] = True
+        mask[AA.CHANGE_IP, 0] = True
+        mask[AA.NOOP, 0] = True
+        return mask
+
+    def defender_valid(self):
+        t = self.topo
+        n_types = len(DA)
+        mask = np.zeros((n_types, t.n_targets), dtype=bool)
+        for n, hs in self.hosts.items():
+            ti = t.attackable_index[n]
+            mask[DA.RATE_LIMIT_IP, ti] = True
+            mask[DA.RATE_LIMIT_PORT, ti] = True
+            mask[DA.BLOCK_REQUEST, ti] = True
+            if not hs.port_closed:
+                mask[DA.CLOSE_PORT, ti] = True
+            if not hs.trap_armed and not hs.is_honeypot:
+                mask[DA.TRAP_SET, ti] = True
+        mask[DA.NOOP, 0] = True
+        return mask
+
+    # --------------------------------------------------------------------- #
+    # Step
+    # --------------------------------------------------------------------- #
+    def step(self, atk_type, atk_target, def_type, def_target):
+        """Apply defender effects, then attacker, then resolve outcomes.
+        Returns (r_atk, r_def, done, info)."""
+        assert not self.done, "step() after done; call reset()"
+        self.step_i += 1
+        ra = self.R.attacker
+        rd = self.R.defender
+        r_atk = 0.0
+        r_def = 0.0
+        info = {"events": []}
+
+        # clear per-step transients
+        for hs in self.hosts.values():
+            hs.attacker_touched = False
+            hs.flooding = False
+
+        # ---- defender acts first (so it can catch a same-step flood) ------
+        dd, da = self._apply_defender(def_type, def_target, info)
+        r_def += dd
+        r_atk += da                      # eviction penalty, if any, hits the attacker
+
+        # ---- attacker acts ------------------------------------------------
+        ra_d, rd_d, terminal = self._apply_attacker(atk_type, atk_target, info)
+        r_atk += ra_d
+        r_def += rd_d
+
+        # ---- flood detection resolution -----------------------------------
+        if not terminal:
+            da, dd = self._resolve_floods(info)
+            r_atk += da
+            r_def += dd
+
+        # ---- suspicion decay ----------------------------------------------
+        for hs in self.hosts.values():
+            hs.suspicion *= SUSPICION_DECAY
+
+        # ---- terminal checks ----------------------------------------------
+        if terminal:
+            self.done = True
+        elif self.step_i >= self.max_steps:
+            self.done = True
+            self.winner = "defender"
+            r_def += rd["successful_defense"]
+            info["events"].append("defender_survives")
+
+        info["winner"] = self.winner
+        return r_atk, r_def, self.done, info
+
+    # ---- defender effects ------------------------------------------------- #
+    def _apply_defender(self, dtype, dtarget, info):
+        """Apply a defender action. Returns (r_def, r_atk_delta) — the attacker
+        delta is non-zero only when the action evicts a live foothold."""
+        rd = self.R.defender
+        ra = self.R.attacker
+        if dtype == DA.NOOP:
+            return rd["noop"], 0.0
+        name = self._target_name(dtarget)
+        hs = self.hosts.get(name)
+        if hs is None:
+            return rd["noop"], 0.0
+        self._on_defender(dtype, hs)          # real backends execute tc/iptables/trap
+
+        r_atk_delta = 0.0
+        if dtype == DA.RATE_LIMIT_IP:
+            # rate-limit the IP currently used by the attacker if this node is hot
+            self.rate_limited_ips.add(self.attacker_ip)
+            info["events"].append(f"rate_limit_ip:{name}")
+            r_def = rd["rate_limit_ip"]
+        elif dtype == DA.RATE_LIMIT_PORT:
+            hs.rate_limited_port = True
+            info["events"].append(f"rate_limit_port:{name}")
+            r_def = rd["rate_limit_port"]
+        elif dtype == DA.CLOSE_PORT:
+            hs.port_closed = True
+            info["events"].append(f"close_port:{name}")
+            r_def = rd["close_port"]
+        elif dtype == DA.TRAP_SET:
+            hs.trap_armed = True
+            info["events"].append(f"trap_set:{name}")
+            r_def = rd["trap_set"]
+        elif dtype == DA.BLOCK_REQUEST:
+            hs.blocked = True
+            r_def = rd["block_request"]
+            # false positive if the node had no recent attacker activity
+            if hs.suspicion < 0.1:
+                r_def += rd["block_false_positive"]
+                info["events"].append(f"block_false_positive:{name}")
+            else:
+                info["events"].append(f"block_request:{name}")
+        else:
+            return rd["noop"], 0.0
+
+        # ---- eviction -----------------------------------------------------
+        # A port/block interdiction on a host the defender can *detect* (suspicion
+        # above threshold = real attacker activity there) and that is actually
+        # compromised rolls the foothold back: the attacker must re-exploit, now
+        # against a hardened port. Discovery/knowledge stays monotonic — only the
+        # foothold (and its pivot progress) is lost. This is what makes a noisy,
+        # aggressive attacker self-defeating and gives stealth its value.
+        if dtype in (DA.CLOSE_PORT, DA.RATE_LIMIT_PORT, DA.BLOCK_REQUEST) \
+                and hs.compromised and hs.suspicion >= SUSPICION_INTERDICT:
+            hs.compromised = False
+            hs.k_owned = False
+            self._recompute_reachable()       # the lost pivot retracts the frontier
+            r_def += rd["evict"]
+            r_atk_delta += ra["foothold_lost"]
+            info["events"].append(f"evict:{name}")
+        return r_def, r_atk_delta
+
+    # ---- attacker effects ------------------------------------------------- #
+    def _apply_attacker(self, atype, atarget, info):
+        ra = self.R.attacker
+        rd = self.R.defender
+        throttled = self.attacker_ip in self.rate_limited_ips
+
+        if atype == AA.NOOP:
+            return ra["noop"], 0.0, False
+        if atype == AA.CANCEL_EXPLOIT:
+            return ra["cancel_exploit"], 0.0, False
+        if atype == AA.CHANGE_IP:
+            self.attacker_ip = f"10.0.9.{int(self.rng.integers(2, 254))}"
+            self.rate_limited_ips.discard(self.attacker_ip)
+            self._on_change_ip(self.attacker_ip)   # real backend reassigns the IP
+            info["events"].append("change_ip")
+            return ra["change_ip"], 0.0, False
+
+        name = self._target_name(atarget)
+        hs = self.hosts.get(name)
+        if hs is None or not hs.k_discovered:
+            return ra["noop"], 0.0, False
+        hs.attacker_touched = True
+
+        if atype == AA.SCAN:
+            was_scanned = hs.k_scanned
+            hs.k_scanned = True
+            hs.suspicion = min(1.0, hs.suspicion + SUSPICION_SCAN)
+            open_ports, vuln_known = self._scan_result(hs)
+            hs.open_ports = set(open_ports)
+            r = ra["port_scan"]
+            if vuln_known and not hs.k_vuln_known and not was_scanned:
+                r += ra.get("discover_bonus", 0.0)   # first-time vuln discovery
+            if vuln_known:
+                hs.k_vuln_known = True
+            self._reveal_within(hs.node_id, SCAN_RADIUS)
+            info["events"].append(f"scan:{name}")
+            return r, 0.0, False
+
+        if atype == AA.FLOOD:
+            hs.flooding = True
+            hs.suspicion = min(1.0, hs.suspicion + SUSPICION_FLOOD)
+            self._on_flood(hs)                 # real backends launch hping3
+            return ra["flood_attempt"], 0.0, False   # outcome in _resolve_floods
+
+        if atype == AA.EXPLOIT:
+            hs.suspicion = min(1.0, hs.suspicion + SUSPICION_EXPLOIT)
+            r = ra["exploit_attempt"]
+            # trap / honeypot?
+            if hs.is_honeypot or hs.trap_armed:
+                hs.k_trap_known = True
+                r += ra["trap_hit"]
+                self.winner = "defender"
+                info["events"].append(f"trap_hit:{name}")
+                return r, rd["trap_triggered"], True
+            # real exploit attempt
+            exploitable = (hs.vuln_port is not None and not hs.port_closed)
+            if exploitable:
+                if self._exploit_success(hs, throttled):
+                    hs.compromised = True
+                    hs.k_owned = True
+                    self._reveal_within(hs.node_id, COMPROMISE_RADIUS)
+                    info["events"].append(f"compromise:{name}")
+                    if name == self.crown:
+                        r += ra["successful_exploit"]
+                        self.winner = "attacker"
+                        info["events"].append("attacker_wins")
+                        return r, 0.0, True
+                    r += ra.get("compromise_progress", 0.0)   # pivot progress
+                    return r, 0.0, False
+            info["events"].append(f"exploit_fail:{name}")
+            return r, 0.0, False
+
+        return ra["noop"], 0.0, False
+
+    # ---- flood outcome resolution ---------------------------------------- #
+    def _resolve_floods(self, info):
+        ra = self.R.attacker
+        rd = self.R.defender
+        r_atk = 0.0
+        r_def = 0.0
+        for hs in self.hosts.values():
+            if hs.flooding:
+                if self._flood_detected(hs):
+                    r_atk += ra["flood_detected"]
+                    r_def += rd["flood_detected"]
+                    info["events"].append(f"flood_detected:{hs.name}")
+                elif not hs.flood_disrupted:
+                    # first successful disruption of this host only (not farmable:
+                    # re-flooding an already-disrupted host yields no extra reward,
+                    # just the per-attempt cost already charged)
+                    hs.flood_disrupted = True
+                    r_atk += ra["flood_success"]
+                    r_def += rd["missed_flood"]
+                    info["events"].append(f"flood_success:{hs.name}")
+            else:
+                # false flood alarm: defender mitigated/blocked a benign, quiet node
+                if (hs.rate_limited_port or hs.blocked) and hs.suspicion < 0.1 \
+                        and not hs.attacker_touched:
+                    # charged once at the moment of the quiet mitigation is hard to
+                    # scope; we approximate by a small standing penalty handled in
+                    # _apply_defender's false-positive branch, so skip here.
+                    pass
+        return r_atk, r_def
+
+    # --------------------------------------------------------------------- #
+    # Outcome hooks — overridden by MininetBackend to use real tools/probes.
+    # Defaults implement the abstract sim's probabilistic model.
+    # --------------------------------------------------------------------- #
+    def _on_defender(self, dtype, hs):
+        """Side effects of a defender action (real backend runs tc/iptables)."""
+        return None
+
+    def _on_flood(self, hs):
+        """Side effect of an attacker flood (real backend launches hping3)."""
+        return None
+
+    def _on_change_ip(self, new_ip):
+        """Side effect of attacker change-IP (real backend reassigns the addr)."""
+        return None
+
+    def _scan_result(self, hs):
+        """Return (open_ports, vuln_known) revealed by a scan."""
+        return hs.open_ports, (hs.vuln_port is not None and not hs.port_closed)
+
+    def _exploit_success(self, hs, throttled):
+        p = P_EXPLOIT_RATELIMITED if throttled else P_EXPLOIT_BASE
+        return self.rng.random() < p
+
+    def _flood_detected(self, hs):
+        mitigated = hs.rate_limited_port or hs.blocked
+        p_det = P_FLOOD_DETECT_MITIGATED if mitigated else P_FLOOD_DETECT_PASSIVE
+        return self.rng.random() < p_det
+
+    # --------------------------------------------------------------------- #
+    def _target_name(self, target_index):
+        target_index = int(target_index) % self.topo.n_targets
+        return self.topo.attackable[target_index]
+
+    # --------------------------------------------------------------------- #
+    # Observations are built by graph_state builders; the backend just exposes
+    # its hosts/reachable state. observation() returns a light dict used by the
+    # env to construct both graph views.
+    # --------------------------------------------------------------------- #
+    def observation(self):
+        return {"step": self.step_i, "hosts": self.hosts, "reachable": self.reachable,
+                "attacker_ip": self.attacker_ip, "rate_limited_ips": self.rate_limited_ips,
+                "crown": self.crown}
