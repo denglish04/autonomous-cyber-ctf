@@ -15,10 +15,11 @@ action/observation/reward contract:
 | `MininetBackend` | real  | real nmap/hping3/vsftpd-backdoor/msf + probes | validation + demo |
 
 ### Hyperparameters (in `configs/`/`training/config.py`)
-DQN · replay 100k · γ 0.99 · lr 1e-3 · ε linear 1.0→0.1 over **160k** steps ·
-**200k** env steps · 5 seeds · encoders ~400k params.
-(Poster advertised 50k steps / 40k ε-decay; both were scaled 4× for the 200k runs so
-exploration stays proportional — this is what the longer run supersedes.)
+DQN · replay 100k · γ 0.99 · lr 1e-3 · ε linear 1.0→0.1 over **40k** steps ·
+**50k** env steps · encoders ~400k params. ε decay is always 80% of the run
+(`--eps-decay-frac 0.8`), so `--steps 200000` gives the earlier 160k schedule.
+Conditions are attacker×defender encoder matchups `<atk>-<def>`: by default
+`mlp-mlp, gnn-gnn, mlp-gnn, gnn-mlp` (the defender's detector uses the defender's encoder).
 
 ## Layout
 ```
@@ -46,15 +47,13 @@ uv run python -m cyberbattle.scripts.preflight   # shows what's available on thi
 
 ## Run (from `mrk_3/`)
 ```bash
-# fast end-to-end pipeline check (gnn+mlp, 1 seed, 2k steps):
-uv run python -m cyberbattle.training.train_loop --smoke
+# fast end-to-end pipeline check (all 4 matchups, 1 seed, 2k steps):
+uv run python -m cyberbattle.training.train_loop --smoke --device cuda --jobs 3
 
-# first pass: 2 conditions × 3 seeds × 200k steps on GPU -> logs/history_*.json:
-uv run python -m cyberbattle.training.train_loop --device cuda --seeds 0,1,2
-# then fill the remaining seeds for the final 2×5:
-uv run python -m cyberbattle.training.train_loop --device cuda --seeds 3,4
+# 2×2 matchups × 3 seeds × 50k steps, 3 runs in parallel -> logs/history_*.json:
+uv run python -m cyberbattle.training.train_loop --device cuda --jobs 3 --seeds 0,1,2
 
-# aggregate into logs/figures/learning_curves.png + logs/summary.json:
+# aggregate into logs/figures/learning_curves.png + logs/summary.json + 2×2 win table:
 uv run python -m cyberbattle.eval.metrics
 ```
 
@@ -99,11 +98,15 @@ skip cleanly without torch / root+Mininet.
   a caught attacker still won. `attacker.foothold_lost` (−12) and `defender.evict`
   (+40) price it.
 - **Detection drives defense (the GNN-vs-MLP story).** The defender's detection head
-  shares its encoder; its **detached** per-node compromise probability is fed into the
+  has its **own encoder** of the same kind as the condition (GNN or MLP), trained only
+  by the detection loss. Its **detached** per-node compromise probability is fed into the
   defender policy's Q-head (`gnn/q_heads.py`, `use_detection`), so a *better detector
   targets eviction better*. Win-rate and detection precision/recall then measure the
-  same relational capability — matched ~400k params preserved (the coupling adds one
-  input per target node, not a second encoder).
+  same relational capability. The detector used to share the policy encoder, and DQN
+  updates collapsed it to P/R 0/0 in half the runs. Now the DQN can't touch it, its
+  replay always keeps half positive frames, and a guard restores the best snapshot after
+  two zero-recall evals that had positives (`det_restored_at` in the history). Defender
+  ≈ 800k params (policy + detector encoder), matched across GNN and MLP; the attacker is ~400k.
 - **Compromise is hidden from the defender's observation.** It is the latent
   state the defender *infers* (the `CompromiseHead` label), never an input
   feature — so detection precision/recall is a real relational-inference task
@@ -126,7 +129,8 @@ skip cleanly without torch / root+Mininet.
   while a noisy (flood/re-attack) attacker drops to ~96 return and loses some wins —
   so stealth strictly dominates noise and being caught can deny the crown.
 - Encoders at 400,400 / 401,520 params (the detection→policy coupling adds <0.1%);
-  torch 2.15 on Python 3.14; GPU ~3× CPU. Full **2×5×200k** matrix ≈ **10–12 h** on an
-  RTX-class GPU with `--device cuda`; the **2×3** first pass ≈ **6–7 h**.
+  torch 2.15 on Python 3.14; GPU ~3× CPU. Earlier runs took ~55–64 min per 200k steps on the
+  RTX 5060. A 50k run is expected at ~15–20 min (the detector's own encoder adds ~30%), so
+  **4 matchups × 3 seeds × 50k** with `--jobs 3` is roughly **1–1.5 h**.
 - All fast tests pass: `feature_extraction`, `attacker_view_isolation`,
   `encoder_parity`, `eviction`, `dqn_smoke`.

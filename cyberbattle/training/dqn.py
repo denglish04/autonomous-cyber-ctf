@@ -4,7 +4,7 @@ One agent = one encoder (GNN or MLP) + Q-head + target network + replay buffer.
 Transitions are stored as fixed-shape numpy arrays (the topology is fixed, so
 every node-feature matrix is [N, F]); the buffer is a preallocated ring.
 
-Config: replay 100k · γ 0.99 · lr 1e-3 · ε linear 1.0→0.1 over 160k steps (200k run).
+Config: replay 100k · γ 0.99 · lr 1e-3 · ε linear 1.0→0.1 over 40k steps (50k run; train_loop scales it to 0.8 x run length).
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ class DQNConfig:
     lr: float = 1e-3
     eps_start: float = 1.0
     eps_end: float = 0.1
-    eps_decay_steps: int = 160_000   # ε 1.0→0.1 stretched to the 200k run (poster: 40k)
+    eps_decay_steps: int = 40_000    # ε 1.0→0.1 over 80% of the 50k run (poster spec)
     batch_size: int = 128
     learn_starts: int = 1_000
     train_freq: int = 1

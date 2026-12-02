@@ -1,0 +1,115 @@
+=== condition=mlp-mlp seed=0 steps=50000 ===
+=== condition=mlp-mlp seed=1 steps=50000 ===
+=== condition=mlp-mlp seed=2 steps=50000 ===
+[mlp seed1] step   5000 eval atk-win 0.17 det P/R 0.29/0.17 (pos 3994) len 168 eps 0.89
+[mlp seed0] step   5000 eval atk-win 0.03 det P/R 0.97/0.15 (pos 2986) len 194 eps 0.89
+[mlp seed2] step   5000 eval atk-win 0.00 det P/R 0.04/0.10 (pos 1380) len 200 eps 0.89
+[mlp seed1] step  10000 eval atk-win 0.87 det P/R 0.96/1.00 (pos 260) len 6 eps 0.78
+[mlp seed0] step  10000 eval atk-win 0.80 det P/R 0.87/1.00 (pos 396) len 28 eps 0.78
+[mlp seed2] step  10000 eval atk-win 0.00 det P/R 0.78/0.14 (pos 7259) len 130 eps 0.78
+[mlp seed1] step  15000 eval atk-win 0.77 det P/R 0.59/0.40 (pos 1070) len 33 eps 0.66
+[mlp seed0] step  15000 eval atk-win 0.00 det P/R 0.03/1.00 (pos 34) len 122 eps 0.66
+[mlp seed2] step  15000 eval atk-win 0.03 det P/R 0.45/0.19 (pos 3195) len 194 eps 0.66
+[mlp seed1] step  20000 eval atk-win 0.43 det P/R 0.64/1.00 (pos 167) len 6 eps 0.55
+[mlp seed0] step  20000 eval atk-win 0.27 det P/R 0.40/0.57 (pos 377) len 19 eps 0.55
+[mlp seed2] step  20000 eval atk-win 0.17 det P/R 0.79/0.20 (pos 4475) len 83 eps 0.55
+[mlp seed1] step  25000 eval atk-win 0.23 det P/R 0.27/0.74 (pos 643) len 63 eps 0.44
+[mlp seed0] step  25000 eval atk-win 0.23 det P/R 0.44/0.55 (pos 695) len 49 eps 0.44
+[mlp seed2] step  25000 eval atk-win 0.10 det P/R 0.56/0.24 (pos 3432) len 70 eps 0.44
+[mlp seed1] step  30000 eval atk-win 0.63 det P/R 0.49/0.72 (pos 479) len 18 eps 0.32
+[mlp seed0] step  30000 eval atk-win 0.07 det P/R 0.23/0.28 (pos 1220) len 96 eps 0.32
+[mlp seed2] step  30000 eval atk-win 0.00 det P/R 0.21/0.26 (pos 2271) len 128 eps 0.32
+[mlp seed1] step  35000 eval atk-win 0.37 det P/R 0.80/1.00 (pos 249) len 6 eps 0.21
+[mlp seed0] step  35000 eval atk-win 0.17 det P/R 0.35/0.40 (pos 724) len 24 eps 0.21
+[mlp seed2] step  35000 eval atk-win 0.10 det P/R 0.88/0.40 (pos 469) len 11 eps 0.21
+[mlp seed1] step  40000 eval atk-win 0.03 det P/R 0.17/0.36 (pos 957) len 102 eps 0.10
+[mlp seed0] step  40000 eval atk-win 0.73 det P/R 0.78/1.00 (pos 395) len 10 eps 0.10
+[mlp seed1] step  45000 eval atk-win 1.00 det P/R 0.73/1.00 (pos 293) len 8 eps 0.10
+[mlp seed2] step  40000 eval atk-win 0.03 det P/R 0.24/0.28 (pos 3186) len 161 eps 0.10
+[mlp seed0] step  45000 eval atk-win 0.13 det P/R 0.80/1.00 (pos 101) len 4 eps 0.10
+[mlp seed2] step  45000 eval atk-win 0.43 det P/R 0.82/1.00 (pos 160) len 5 eps 0.10
+[mlp seed0] step  50000 eval atk-win 0.43 det P/R 0.85/1.00 (pos 122) len 4 eps 0.10
+  saved logs_2x2_50k/history_mlp_seed0.json  (1720s)
+=== condition=gnn-gnn seed=0 steps=50000 ===
+[mlp seed1] step  50000 eval atk-win 0.00 det P/R 0.52/0.45 (pos 2985) len 187 eps 0.10
+  saved logs_2x2_50k/history_mlp_seed1.json  (1723s)
+=== condition=gnn-gnn seed=1 steps=50000 ===
+[mlp seed2] step  50000 eval atk-win 0.30 det P/R 0.74/0.99 (pos 328) len 8 eps 0.10
+  saved logs_2x2_50k/history_mlp_seed2.json  (1862s)
+=== condition=gnn-gnn seed=2 steps=50000 ===
+[gnn seed0] step   5000 eval atk-win 0.03 det P/R 0.98/0.07 (pos 2986) len 194 eps 0.89
+[gnn seed1] step   5000 eval atk-win 0.00 det P/R 0.00/0.00 (pos 0) len 200 eps 0.89
+[gnn seed2] step   5000 eval atk-win 0.00 det P/R 0.73/0.01 (pos 1775) len 200 eps 0.89
+[gnn seed0] step  10000 eval atk-win 0.00 det P/R 0.42/0.18 (pos 808) len 128 eps 0.78
+[gnn seed1] step  10000 eval atk-win 0.27 det P/R 0.50/0.08 (pos 7421) len 136 eps 0.78
+[gnn seed2] step  10000 eval atk-win 0.10 det P/R 0.54/0.11 (pos 5630) len 123 eps 0.78
+[gnn seed1] step  15000 eval atk-win 0.37 det P/R 0.31/0.19 (pos 2604) len 46 eps 0.66
+[gnn seed0] step  15000 eval atk-win 0.00 det P/R 0.64/0.08 (pos 3578) len 147 eps 0.66
+[gnn seed2] step  15000 eval atk-win 0.00 det P/R 0.42/0.13 (pos 4548) len 194 eps 0.66
+[gnn seed1] step  20000 eval atk-win 0.03 det P/R 0.62/0.16 (pos 6908) len 169 eps 0.55
+[gnn seed0] step  20000 eval atk-win 0.03 det P/R 0.68/0.11 (pos 4763) len 115 eps 0.55
+[gnn seed2] step  20000 eval atk-win 0.00 det P/R 0.42/0.10 (pos 2975) len 187 eps 0.55
+[gnn seed0] step  25000 eval atk-win 0.50 det P/R 0.61/0.25 (pos 1004) len 33 eps 0.44
+[gnn seed1] step  25000 eval atk-win 0.07 det P/R 0.59/0.17 (pos 7545) len 163 eps 0.44
+[gnn seed2] step  25000 eval atk-win 0.13 det P/R 0.58/0.24 (pos 3107) len 98 eps 0.44
+[gnn seed0] step  30000 eval atk-win 0.10 det P/R 0.33/0.21 (pos 2037) len 162 eps 0.32
+[gnn seed1] step  30000 eval atk-win 0.23 det P/R 0.69/0.24 (pos 6529) len 101 eps 0.32
+[gnn seed2] step  30000 eval atk-win 0.10 det P/R 0.58/0.23 (pos 2195) len 130 eps 0.32
+[gnn seed0] step  35000 eval atk-win 0.30 det P/R 0.19/0.28 (pos 1428) len 86 eps 0.21
+[gnn seed1] step  35000 eval atk-win 0.00 det P/R 0.63/0.21 (pos 8282) len 162 eps 0.21
+[gnn seed2] step  35000 eval atk-win 0.10 det P/R 0.71/0.34 (pos 3900) len 117 eps 0.21
+[gnn seed0] step  40000 eval atk-win 0.23 det P/R 0.42/0.29 (pos 1597) len 145 eps 0.10
+[gnn seed1] step  40000 eval atk-win 0.20 det P/R 0.67/0.24 (pos 3762) len 163 eps 0.10
+[gnn seed2] step  40000 eval atk-win 0.57 det P/R 0.73/0.30 (pos 2280) len 60 eps 0.10
+[gnn seed0] step  45000 eval atk-win 0.60 det P/R 0.55/0.45 (pos 1843) len 59 eps 0.10
+[gnn seed1] step  45000 eval atk-win 0.20 det P/R 0.64/0.33 (pos 3364) len 99 eps 0.10
+[gnn seed2] step  45000 eval atk-win 0.87 det P/R 0.51/0.42 (pos 1841) len 31 eps 0.10
+[gnn seed0] step  50000 eval atk-win 0.63 det P/R 0.77/0.73 (pos 1279) len 27 eps 0.10
+  saved logs_2x2_50k/history_gnn_seed0.json  (1967s)
+=== condition=mlp-gnn seed=0 steps=50000 ===
+[gnn seed1] step  50000 eval atk-win 0.17 det P/R 0.63/0.31 (pos 5831) len 139 eps 0.10
+  saved logs_2x2_50k/history_gnn_seed1.json  (2034s)
+=== condition=mlp-gnn seed=1 steps=50000 ===
+[mlp-gnn seed0] step   5000 eval atk-win 0.00 det P/R 0.00/0.00 (pos 0) len 200 eps 0.89
+[gnn seed2] step  50000 eval atk-win 0.63 det P/R 0.74/0.50 (pos 2026) len 60 eps 0.10
+  saved logs_2x2_50k/history_gnn_seed2.json  (1997s)
+=== condition=mlp-gnn seed=2 steps=50000 ===
+[mlp-gnn seed1] step   5000 eval atk-win 0.10 det P/R 0.99/0.06 (pos 18483) len 182 eps 0.89
+[mlp-gnn seed2] step   5000 eval atk-win 0.00 det P/R 0.00/0.00 (pos 0) len 200 eps 0.89
+[mlp-gnn seed0] step  10000 eval atk-win 0.23 det P/R 0.32/0.17 (pos 3573) len 121 eps 0.78
+[mlp-gnn seed1] step  10000 eval atk-win 0.90 det P/R 0.86/0.82 (pos 258) len 6 eps 0.78
+[mlp-gnn seed2] step  10000 eval atk-win 0.27 det P/R 0.88/0.13 (pos 3732) len 124 eps 0.78
+[mlp-gnn seed0] step  15000 eval atk-win 0.00 det P/R 0.46/0.14 (pos 5438) len 154 eps 0.66
+[mlp-gnn seed1] step  15000 eval atk-win 0.17 det P/R 0.12/0.22 (pos 949) len 58 eps 0.66
+[mlp-gnn seed1] step  20000 eval atk-win 0.57 det P/R 0.55/0.39 (pos 834) len 39 eps 0.55
+[mlp-gnn seed2] step  15000 eval atk-win 0.07 det P/R 0.96/0.11 (pos 5057) len 168 eps 0.66
+[mlp-gnn seed0] step  20000 eval atk-win 0.00 det P/R 0.61/0.15 (pos 6938) len 163 eps 0.55
+[mlp-gnn seed1] step  25000 eval atk-win 0.23 det P/R 0.67/0.88 (pos 93) len 4 eps 0.44
+[mlp-gnn seed2] step  20000 eval atk-win 0.47 det P/R 0.65/0.95 (pos 284) len 21 eps 0.55
+[mlp-gnn seed0] step  25000 eval atk-win 0.80 det P/R 0.58/0.33 (pos 2031) len 39 eps 0.44
+[mlp-gnn seed1] step  30000 eval atk-win 0.33 det P/R 0.71/0.42 (pos 888) len 35 eps 0.32
+[mlp-gnn seed2] step  25000 eval atk-win 0.13 det P/R 0.62/0.27 (pos 2542) len 43 eps 0.44
+[mlp-gnn seed0] step  30000 eval atk-win 0.57 det P/R 0.66/0.58 (pos 955) len 21 eps 0.32
+[mlp-gnn seed1] step  35000 eval atk-win 0.30 det P/R 0.68/0.51 (pos 338) len 11 eps 0.21
+[mlp-gnn seed2] step  30000 eval atk-win 0.53 det P/R 0.73/0.60 (pos 490) len 14 eps 0.32
+[mlp-gnn seed0] step  35000 eval atk-win 0.47 det P/R 0.67/0.65 (pos 477) len 15 eps 0.21
+[mlp-gnn seed2] step  35000 eval atk-win 0.90 det P/R 0.76/0.91 (pos 785) len 14 eps 0.21
+[mlp-gnn seed1] step  40000 eval atk-win 0.03 det P/R 0.54/0.19 (pos 1005) len 121 eps 0.10
+[mlp-gnn seed0] step  40000 eval atk-win 0.30 det P/R 0.68/0.99 (pos 175) len 7 eps 0.10
+[mlp-gnn seed2] step  40000 eval atk-win 0.83 det P/R 0.52/0.67 (pos 872) len 31 eps 0.10
+[mlp-gnn seed1] step  45000 eval atk-win 0.90 det P/R 0.60/0.79 (pos 532) len 22 eps 0.10
+[mlp-gnn seed0] step  45000 eval atk-win 0.80 det P/R 0.74/0.99 (pos 372) len 10 eps 0.10
+[mlp-gnn seed2] step  45000 eval atk-win 0.90 det P/R 0.90/0.33 (pos 1481) len 21 eps 0.10
+[mlp-gnn seed1] step  50000 eval atk-win 0.87 det P/R 0.66/1.00 (pos 468) len 11 eps 0.10
+  saved logs_2x2_50k/history_mlp-gnn_seed1.json  (1749s)
+=== condition=gnn-mlp seed=0 steps=50000 ===
+[mlp-gnn seed0] step  50000 eval atk-win 0.93 det P/R 0.77/1.00 (pos 393) len 10 eps 0.10
+  saved logs_2x2_50k/history_mlp-gnn_seed0.json  (1820s)
+=== condition=gnn-mlp seed=1 steps=50000 ===
+[gnn-mlp seed0] step   5000 eval atk-win 0.30 det P/R 0.85/0.15 (pos 2463) len 142 eps 0.89
+[gnn-mlp seed1] step   5000 eval atk-win 0.03 det P/R 0.90/0.14 (pos 994) len 194 eps 0.89
+[mlp-gnn seed2] step  50000 eval atk-win 0.90 det P/R 0.68/0.57 (pos 1269) len 27 eps 0.10
+  saved logs_2x2_50k/history_mlp-gnn_seed2.json  (1813s)
+=== condition=gnn-mlp seed=2 steps=50000 ===
+/home/jarvis/miniconda3/lib/python3.14/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-bmaoappm', '/mp-fsabnmzh', '/mp-k91u8ony', '/mp-qe5iubsf', '/mp-e0d54wcy'}
+  warnings.warn(

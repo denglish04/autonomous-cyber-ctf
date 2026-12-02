@@ -66,8 +66,10 @@ class QNetwork(nn.Module):
         if self.use_detection:
             det = self._det_ref[0]
             if det is not None:
-                # P(compromised) per node from the detached detection logits
-                dprob = torch.softmax(det.cls(h.detach()), dim=-1)[:, :, 1:2]
+                # P(compromised) per node from the detector's OWN encoder (never
+                # trained by the DQN loss, so policy updates cannot collapse it)
+                with torch.no_grad():
+                    dprob = torch.softmax(det(x), dim=-1)[:, :, 1:2]
                 d_t = dprob[:, self.attackable_ids, :]        # [B, T, 1]
             else:                                              # not yet attached
                 d_t = h_t.new_zeros((B, h_t.shape[1], 1))

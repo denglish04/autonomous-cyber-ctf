@@ -8,9 +8,11 @@ from .dqn import DQNConfig
 
 @dataclass
 class RunConfig:
-    encoder: str = "gnn"              # "gnn" | "mlp"  (swapped on BOTH agents)
+    encoder: str = "gnn"              # "gnn" | "mlp"  (default for BOTH agents)
+    attacker_encoder: str | None = None   # override for the attacker (2x2 matchups)
+    defender_encoder: str | None = None   # override for the defender + its detector
     seed: int = 0
-    total_steps: int = 200_000        # 200k environment steps (poster 50k superseded)
+    total_steps: int = 50_000         # 50k environment steps (poster spec)
     max_steps: int = 200              # steps per episode
     eval_every: int = 5_000
     eval_episodes: int = 30
@@ -21,7 +23,21 @@ class RunConfig:
     device: str = "cpu"
     dqn: DQNConfig = field(default_factory=DQNConfig)
 
+    @property
+    def atk_enc(self) -> str:
+        return self.attacker_encoder or self.encoder
 
-# The poster experiment matrix: 2 conditions x 5 seeds.
-CONDITIONS = ("gnn", "mlp")
+    @property
+    def def_enc(self) -> str:
+        return self.defender_encoder or self.encoder
+
+    @property
+    def label(self) -> str:
+        """'gnn' / 'mlp' when both agents match, else '<attacker>-<defender>'."""
+        a, d = self.atk_enc, self.def_enc
+        return a if a == d else f"{a}-{d}"
+
+
+# Experiment matrix: attacker x defender encoder matchups (<atk>-<def>) x seeds.
+CONDITIONS = ("mlp-mlp", "gnn-gnn", "mlp-gnn", "gnn-mlp")
 SEEDS = (0, 1, 2, 3, 4)
