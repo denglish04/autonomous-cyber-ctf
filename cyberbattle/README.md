@@ -32,6 +32,17 @@ action/observation/reward contract:
 | `SimBackend`     | fast  | probabilistic   | bulk training (2x2 + ladder) |
 | `MininetBackend` | real  | real nmap/hping3/vsftpd-backdoor/msf + probes | validation + demo |
 
+> **mrk_4 results are simulation results; no mrk_4 experiment runs on Mininet.**
+> Training (`training/self_play.py`) always builds the env on `SimBackend`, and
+> every eval (metrics, crossplay, generalize) reuses it. `MininetBackend` comes from
+> mrk_3 and supports only the **legacy** env: its constructor takes no env config,
+> so it falls back to the fixed 25-node poster network. It has none of the
+> relational mechanics (random topologies, credentials/keys, crown intel, lateral
+> traffic). The Mininet testbed (mrk_3, `scripts/sanity_check_actions.py`)
+> validated the action primitives the simulator models. Running the trained
+> relational agents on real Mininet would need a relational topology builder and
+> real versions of the key/credential mechanics.
+
 ### Hyperparameters (in `configs/`/`training/config.py`)
 DQN · replay 100k · γ 0.99 · lr 1e-3 · ε linear 1.0→0.1 over **40k** steps ·
 **50k** env steps · encoders ~400k params. ε decay is always 80% of the run
@@ -90,6 +101,7 @@ uv run python -m cyberbattle.training.train_loop --env relational --conditions 2
 
 # analysis (all read logs/relational/):
 uv run python -m cyberbattle.eval.metrics      # last-K CIs, 2x2 factorial effects, ladder, figures/
+                                               # (defender_gap_2x2.png: atk win vs trained vs passive defender)
 uv run python -m cyberbattle.eval.crossplay --episodes 10 --jobs 8   # frozen tournament
 uv run python -m cyberbattle.eval.generalize --sizes 6-8,9-12 --jobs 8   # bigger held-out networks
 ```

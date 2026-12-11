@@ -226,6 +226,55 @@ def plot_curves(runs, conds, out_dir, filename, title, dashed_defender=None):
     return path
 
 
+def plot_defender_gap(runs, conds, out_dir, filename="defender_gap_2x2.png"):
+    """One panel per 2x2 cell: attacker win rate vs the trained defender (solid) and
+    vs a passive defender (dashed), per seed (thin) and mean (thick). The shaded gap
+    is what the trained defender takes away; a low dashed line means the attacker
+    itself never learned to attack."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    G, M = factorial_encoders()
+    order = [f"{G}-{G}", f"{G}-{M}", f"{M}-{G}", f"{M}-{M}"]
+    cells = [c for c in order if c in runs]
+    if not cells:
+        return None
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7), sharex=True, sharey=True)
+    for ax, c in zip(axes.flat, order):
+        if c not in runs:
+            ax.set_visible(False)
+            continue
+        a, d = c.split("-")
+        col = ENC_COLOR.get(a, INK2)
+        steps, win = _stack(runs[c], "attacker_winrate_eval")
+        _, pas = _stack(runs[c], "attacker_winrate_vs_passive")
+        for i in range(win.shape[0]):
+            ax.plot(steps, win[i], color=col, lw=0.8, alpha=0.35)
+            ax.plot(steps, pas[i], color=INK2, lw=0.8, alpha=0.35, ls=(0, (4, 2)))
+        mw, mp = win.mean(0), pas.mean(0)
+        ax.fill_between(steps, mw, mp, where=mp >= mw, color=col, alpha=0.12, lw=0)
+        ax.plot(steps, mp, color=INK2, lw=2, ls=(0, (4, 2)), label="vs passive defender")
+        ax.plot(steps, mw, color=col, lw=2.2, marker=ENC_MARK.get(a, "o"), ms=4,
+                label="vs trained defender")
+        ax.set_title(f"attacker {a}  /  defender {d}   (n={win.shape[0]})",
+                     color=INK, fontsize=10, loc="left")
+        ax.set_ylim(-0.02, 1.02)
+        _style(ax)
+        ax.legend(frameon=False, fontsize=8, loc="upper left")
+    for ax in axes[-1]:
+        ax.set_xlabel("environment steps", color=INK2)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("attacker win rate (eval)", color=INK2)
+    fig.suptitle("Attacker win rate: vs its trained opponent (solid) and vs a passive "
+                 "defender (dashed); shaded = what the defender prevents",
+                 color=INK, fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    path = _save(fig, out_dir, filename)
+    plt.close(fig)
+    return path
+
+
 def plot_ladder(table, out_dir, filename="ladder.png"):
     """Last-K attacker win rate per ladder encoder, mean with 95% CI whiskers."""
     import matplotlib
@@ -374,6 +423,7 @@ def main():
                 f"2x2: attacker x defender encoder ({G} vs {M}); dashed = {M} defender",
                 dashed_defender=M)
     plot_curves(runs, LADDER, out_dir, "curves_ladder.png", "Encoder ladder")
+    plot_defender_gap(runs, CONDITIONS, out_dir)
     plot_ladder(lad, out_dir)
     two = {f"{norm(c).split('-')[0]}|{norm(c).split('-')[1]}": summ[norm(c)]
            for c in CONDITIONS if norm(c) in summ}
