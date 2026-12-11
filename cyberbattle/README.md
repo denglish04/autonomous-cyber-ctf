@@ -74,8 +74,12 @@ uv run python -m cyberbattle.scripts.relational_gap --env relational
 uv run python -m cyberbattle.scripts.mechanic_sweep --episodes 1000 --jobs 6   # each mechanic alone + leave-one-out
 uv run python -m cyberbattle.scripts.winnability    # can the attacker win; do rewards favour attacking?
 
-# diagnostic: train the attacker alone vs a passive defender -> logs/relational_vs_passive/
-uv run python -m cyberbattle.training.train_loop --env relational --conditions gnn_deep --seeds 0 --opponent passive
+# static-opponent aside (before the 2x2): each side learns vs a fixed opponent
+uv run python -m cyberbattle.training.train_loop --env relational --conditions mlp,gnn_deep \
+    --seeds 0,1,2 --opponent static_defender --device cuda   # attacker learns; defender NOOPs
+uv run python -m cyberbattle.training.train_loop --env relational --conditions mlp,gnn_deep \
+    --seeds 0,1,2 --opponent static_attacker --device cuda   # defender learns; scripted attacker
+uv run python -m cyberbattle.scripts.static_report        # every row >= 0.95 -> run the 2x2
 
 # pipeline check: the 7 unique conditions (2x2 + ladder), 1 seed, 2k steps
 uv run python -m cyberbattle.training.train_loop --smoke --env relational --conditions 2x2,ladder --jobs 3

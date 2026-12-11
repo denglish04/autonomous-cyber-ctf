@@ -182,6 +182,10 @@ RELATIONAL = EnvConfig(
         # 60 steps x -0.5 + defeat -50), so neither suicide nor stalling pays
         ("attacker", "step", -0.5),                # new: per-step time pressure
         ("attacker", "defeat", -50.0),             # new: any defender win (trap/timeout)
+        # every defender win pays the same: a sprung trap used to pay 60 vs 100 for
+        # surviving, so a learning defender preferred costly harassment (58% wins)
+        # over trapping the crown's key holder (100% vs the scripted attacker)
+        ("defender", "trap_triggered", 100.0),     # was 60
     ),
 )
 

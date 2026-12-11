@@ -95,9 +95,38 @@ Training now logs `attacker_winrate_vs_passive` at each eval (separates "the def
 got good" from "the attacker stopped attacking"); `--opponent passive` trains the
 attacker alone (output `logs/<env>_vs_passive/`).
 
+## Second fix: attacker action loops (2026-12-10)
+`gnn_deep` attacker vs a passive defender under the first fix: eval win 0.23 (5k) ->
+0.47 (10k) -> 0.00 from 20k to 50k (`logs/relational_v2_vs_passive/`). Greedy rollouts:
+95% of steps repeated the previous action (re-flood one host, exploit a host with no
+vulnerability: 107 of 129 exploits failed, rescan the crown, NOOP). Loops cost ~0 and
+losing cost the attacker nothing.
+Fix (relational only): attacker `step` -0.5 and `defeat` -50, so stalling to timeout and
+springing a trap both cost -80; `useful_actions_only` masks (no rescans, exploit only a
+known vulnerability, no re-flooding a disrupted host). A locked crown stays exploitable,
+so working out which key opens it is still the attacker's problem.
+- random attacker vs passive: wins 0.01 -> 0.36 (exploration now sees wins);
+  NOOP return 0 -> -80.
+- relational gap (mechanic_sweep_v3): still +0.81 [0.77, 0.84].
+- A defender that traps the key holder sharing the crown's core switch beats the
+  scripted attacker 1.00, so a learning defender can reach 100% vs it.
+
+## Static-opponent aside (before the 2x2)
+`--opponent static_defender` (attacker learns; defender always NOOPs) and
+`--opponent static_attacker` (defender learns; scripted graph-aware attacker) ->
+`logs/relational_static_{defender,attacker}/`. `scripts/static_report.py` checks the
+learning side reaches >= 0.95 for each encoder. Plan: `mlp,gnn_deep` x 3 seeds per mode.
+
+First runs (`gnn_deep` seed 0, 50k; `logs/relational_static_{defender,attacker}_50k/`):
+- attacker vs static defender: 0.77 final, unstable (0.00-0.67 along the way)
+- defender vs scripted attacker: 0.60 final, flat from 15k. Greedy play: harassment
+  (rate limits, blocks, evictions; 58% wins); it trapped the crown's key holder in
+  1 of 60 episodes, though that wins 100%. A trap win paid 60 - 4 = 56 vs 100 for
+  surviving, so the relational preset now pays `trap_triggered` 100 (every win equal).
+- Rerunning both at 100k.
+
 ## Next
-1. Verify by training (1 seed, 50k each): `gnn_deep` vs `--opponent passive`, then
-   `gnn_deep-mlp` and `mlp-mlp` self-play.
+1. Static-opponent aside until `static_report.py` passes, then the 2x2.
 2. Full sweep (user, manually): `--env relational --conditions 2x2,ladder --seeds
    0,1,2,3,4 --device cuda --jobs 3 --skip-existing`, then metrics/crossplay/generalize.
 3. Possible env follow-up (needs a decision): give the defender a reason to use

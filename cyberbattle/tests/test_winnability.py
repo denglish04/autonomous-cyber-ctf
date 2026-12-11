@@ -20,7 +20,10 @@ def test_reward_overrides():
     rel = CyberBattleEnv(cfg=get_env_config("relational")).backend.R
     assert leg.attacker["flood_success"] == 8.0 and leg.attacker["key_bonus"] == 0.0
     assert rel.attacker["flood_success"] == 0.0 and rel.attacker["successful_exploit"] == 200.0
-    assert rel.defender == leg.defender, "relational changes only attacker rewards"
+    # the only defender change: a sprung trap pays the same as surviving (any win = 100)
+    assert rel.defender["trap_triggered"] == rel.defender["successful_defense"] == 100.0
+    assert {k: v for k, v in rel.defender.items() if k != "trap_triggered"} == \
+        {k: v for k, v in leg.defender.items() if k != "trap_triggered"}
     cfg = get_env_config("relational", "reward.attacker.trap_hit=-10,trap_budget=3")
     t = cfg.reward_table()
     assert t[("attacker", "trap_hit")] == -10.0 and t[("attacker", "key_bonus")] == 20.0
