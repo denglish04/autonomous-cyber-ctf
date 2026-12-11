@@ -139,7 +139,8 @@ def main():
                    help="env overrides, e.g. credentials=0,background_noise=0.1,n_core=3-4")
     p.add_argument("--conditions", default=",".join(CONDITIONS),
                    help="comma list of encoders or <atk>-<def> matchups; "
-                        "'ladder' = " + ",".join(LADDER))
+                        "'ladder' = " + ",".join(LADDER) + "; '2x2' = " + ",".join(CONDITIONS)
+                        + " (e.g. --conditions 2x2,ladder runs the 7 unique ones)")
     p.add_argument("--seeds", default=",".join(map(str, SEEDS)))
     p.add_argument("--steps", type=int, default=50_000)
     p.add_argument("--eval-every", type=int, default=5_000)
@@ -168,8 +169,14 @@ def main():
     tag = args.env + (("__" + args.env_set.replace("=", "").replace(",", "_"))
                       if args.env_set else "")
     out_dir = args.out_dir or os.path.join(LOG_ROOT, tag)
-    cond_arg = ",".join(LADDER) if args.conditions.strip() == "ladder" else args.conditions
-    conditions = [c.strip() for c in cond_arg.split(",") if c.strip()]
+    # 'ladder' / '2x2' expand to their condition lists; duplicates (the 2x2 diagonal
+    # is mlp-mlp = mlp, gnn_deep-gnn_deep = gnn_deep) are run once
+    conditions = []
+    for c in (c.strip() for c in args.conditions.split(",")):
+        group = LADDER if c == "ladder" else CONDITIONS if c == "2x2" else [c] if c else []
+        for g in group:
+            if _label(*parse_condition(g)) not in {_label(*parse_condition(x)) for x in conditions}:
+                conditions.append(g)
     for c in conditions:
         parse_condition(c)   # fail fast on typos, before spawning workers
     common = dict(aux_detection=not args.no_aux, device=args.device,

@@ -49,4 +49,4 @@ class RunConfig:
 CONDITIONS = ("mlp-mlp", "gnn_deep-gnn_deep", "mlp-gnn_deep", "gnn_deep-mlp")
 # Encoder ladder (same encoder on both agents): positional vs relational information.
 LADDER = ("mlp", "mlp_id", "mlp_flat", "gnn", "gnn_deep")
-SEEDS = tuple(range(10))
+SEEDS = tuple(range(5))           # mrk_4 decision: 5 seeds per condition
