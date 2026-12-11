@@ -59,7 +59,8 @@ def _label(atk, dfn):
 
 def run_one(encoder, seed, total_steps, out_dir, max_steps=200, eval_every=2500,
             eval_episodes=30, aux_detection=True, buffer_size=None, device="cpu",
-            eps_decay_frac=0.8, env=None, train_freq=2, det_every=4, opponent="learn"):
+            eps_decay_frac=0.8, env=None, train_freq=2, det_every=4, opponent="learn",
+            lr=None):
     from .self_play import run_selfplay, save_checkpoint
 
     atk_enc, def_enc = parse_condition(encoder)
@@ -71,6 +72,8 @@ def run_one(encoder, seed, total_steps, out_dir, max_steps=200, eval_every=2500,
                     device=resolve_device(device), env=env_cfg, det_every=det_every,
                     opponent=opponent)
     cfg.dqn.train_freq = train_freq
+    if lr is not None:
+        cfg.dqn.lr = lr
     # epsilon reaches its floor at a fixed fraction of the run (0.8: 50k->40k, 100k->80k)
     cfg.dqn.eps_decay_steps = max(1, int(eps_decay_frac * total_steps))
     # keep the ring buffer from preallocating more than the run can fill
@@ -156,6 +159,8 @@ def main():
     p.add_argument("--out-dir", default=None, help="default: logs/<env name>")
     p.add_argument("--device", default="auto",
                    help="cpu | cuda | auto (cuda if available; CPU is ~30x slower)")
+    p.add_argument("--lr", type=float, default=None,
+                   help="Q-network learning rate (default: DQNConfig.lr = 1e-3)")
     p.add_argument("--train-freq", type=int, default=2,
                    help="env steps per DQN update (target sync stays every 1k env steps)")
     p.add_argument("--det-every", type=int, default=4,
@@ -193,7 +198,7 @@ def main():
     common = dict(aux_detection=not args.no_aux, device=args.device,
                   eps_decay_frac=args.eps_decay_frac, max_steps=args.max_steps,
                   env=env_cfg.to_dict(), train_freq=args.train_freq,
-                  det_every=args.det_every, opponent=args.opponent)
+                  det_every=args.det_every, opponent=args.opponent, lr=args.lr)
     if args.smoke:
         run_matrix(conditions, [0], 2_000, out_dir, jobs=args.jobs,
                    skip_existing=args.skip_existing, eval_every=500, eval_episodes=15,
