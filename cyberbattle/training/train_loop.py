@@ -75,7 +75,8 @@ def run_one(encoder, seed, total_steps, out_dir, max_steps=200, eval_every=2500,
     # keep the ring buffer from preallocating more than the run can fill
     cfg.dqn.buffer_size = buffer_size or min(cfg.dqn.buffer_size, total_steps + 1_000)
     t0 = time.time()
-    result = run_selfplay(cfg)
+    # flush every line: workers write to a log file, which is block-buffered
+    result = run_selfplay(cfg, log=lambda *m: print(*m, flush=True))
     dur = time.time() - t0
     os.makedirs(out_dir, exist_ok=True)
     path, ckpt = run_paths(out_dir, cfg.label, seed)
