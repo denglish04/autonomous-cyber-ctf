@@ -33,7 +33,8 @@ import numpy as np
 
 from ..training.config import CONDITIONS, LADDER
 
-METRICS = ("attacker_winrate_eval", "det_precision", "det_recall", "episode_len_eval")
+METRICS = ("attacker_winrate_eval", "attacker_winrate_vs_passive", "det_precision",
+           "det_recall", "episode_len_eval")
 N_BOOT = 10_000
 LOG_ROOT = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "logs")
@@ -82,6 +83,8 @@ def summarize(runs, k=5, seed=0):
     for cond, hs in sorted(runs.items()):
         s = {"n_seeds": len(hs)}
         for key in METRICS:
+            if not all(key in h for h in hs):   # older histories lack newer metrics
+                continue
             steps, mat = _stack(hs, key)
             lk = mat[:, -k:].mean(axis=1)
             lo, hi = mean_ci(lk, rng)
@@ -320,13 +323,15 @@ def main():
 
     print(f"\n=== Per condition, across seeds; last-{K} = mean of each seed's last {K} evals ===")
     print(f"{'condition':28s} {'n':>2s}  {'atk-win final':>13s}  {'atk-win last-K [95% CI]':>25s}"
-          f"  {'det-P':>6s}  {'det-R':>6s}")
+          f"  {'vs passive':>10s}  {'det-P':>6s}  {'det-R':>6s}")
     for cond, s in summ.items():
         w = s["attacker_winrate_eval"]
         lo, hi = w["last_k_ci95"]
+        vp = s.get("attacker_winrate_vs_passive")
+        vps = f"{vp['last_k_mean']:10.3f}" if vp else f"{'-':>10s}"
         print(f"{display(cond):28s} {s['n_seeds']:2d}  "
               f"{w['final_mean']:.3f}+/-{w['final_std']:.3f}  "
-              f"{w['last_k_mean']:.3f} [{lo:.3f}, {hi:.3f}]     "
+              f"{w['last_k_mean']:.3f} [{lo:.3f}, {hi:.3f}]     {vps}  "
               f"{s['det_precision']['last_k_mean']:6.3f}  {s['det_recall']['last_k_mean']:6.3f}")
     seeds = {s["n_seeds"] for s in summ.values()}
     if len(seeds) > 1:

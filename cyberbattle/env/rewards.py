@@ -16,6 +16,8 @@ _DEFAULTS = {
         # does not collapse to all-NOOP). Set to 0 to recover the raw README table.
         "compromise_progress": 10.0,  # each NEW non-crown host compromised (pivot)
         "discover_bonus": 0.5,        # first scan of a host that reveals a vuln
+        "key_bonus": 0.0,             # first compromise of the key in the crown's subnet
+                                      # (credentials env; set per env via reward_overrides)
     },
     "defender": {
         "successful_defense": 100.0, "rate_limit_ip": -8.0, "rate_limit_port": -12.0,
@@ -55,3 +57,9 @@ class Rewards:
         d = load_rewards(path)
         self.attacker = d["attacker"]
         self.defender = d["defender"]
+
+    def apply_overrides(self, overrides):
+        """overrides: iterable of (side, key, value), e.g. EnvConfig.reward_overrides."""
+        for side, key, value in overrides:
+            getattr(self, side)[key] = float(value)
+        return self

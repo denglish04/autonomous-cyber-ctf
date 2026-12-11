@@ -25,6 +25,9 @@ class RunConfig:
     aux_lr: float = 1e-3
     aux_batch: int = 128
     det_every: int = 1                # env steps per detector update (--det-every)
+    # 'learn' = self-play; 'passive' = the defender always NOOPs and does not learn
+    # (diagnostic: can the attacker learn to win at all?). The detector still trains.
+    opponent: str = "learn"
     device: str = "cpu"
     env: EnvConfig = field(default_factory=lambda: LEGACY)
     dqn: DQNConfig = field(default_factory=DQNConfig)

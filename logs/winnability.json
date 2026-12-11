@@ -1,0 +1,225 @@
+{
+  "env": {
+    "name": "relational",
+    "procedural": true,
+    "n_core": [
+      3,
+      5
+    ],
+    "es_per_core": [
+      1,
+      2
+    ],
+    "aps_per_core": [
+      1,
+      2
+    ],
+    "iot_per_ap": [
+      1,
+      2
+    ],
+    "n_honeypots": [
+      1,
+      2
+    ],
+    "min_crown_core_dist": 2,
+    "n_max": null,
+    "t_max": null,
+    "crown_intel": true,
+    "credentials": true,
+    "background_noise": 0.08,
+    "lateral_traffic": true,
+    "ground_truth_evict": true,
+    "protect_crown": true,
+    "hide_honeypot_kind": true,
+    "trap_budget": 2,
+    "attacker_first": true,
+    "crown_shaping": 5.0,
+    "reward_overrides": [
+      [
+        "attacker",
+        "flood_success",
+        0.0
+      ],
+      [
+        "attacker",
+        "flood_attempt",
+        -0.25
+      ],
+      [
+        "attacker",
+        "flood_detected",
+        -5.0
+      ],
+      [
+        "attacker",
+        "trap_hit",
+        -30.0
+      ],
+      [
+        "attacker",
+        "foothold_lost",
+        -5.0
+      ],
+      [
+        "attacker",
+        "successful_exploit",
+        200.0
+      ],
+      [
+        "attacker",
+        "compromise_progress",
+        5.0
+      ],
+      [
+        "attacker",
+        "key_bonus",
+        20.0
+      ],
+      [
+        "attacker",
+        "cancel_exploit",
+        -0.25
+      ],
+      [
+        "attacker",
+        "change_ip",
+        -1.0
+      ]
+    ],
+    "max_steps": 60
+  },
+  "episodes": 200,
+  "old": {
+    "scripted|passive": {
+      "win": 1.0,
+      "return": 141.62875
+    },
+    "scripted|random": {
+      "win": 0.325,
+      "return": -2.500625
+    },
+    "scripted|trapspam": {
+      "win": 0.095,
+      "return": -46.76125
+    },
+    "scripted|evict": {
+      "win": 0.0,
+      "return": -76.886875
+    },
+    "flood|passive": {
+      "win": 0.0,
+      "return": -4.735
+    },
+    "flood|random": {
+      "win": 0.0,
+      "return": -5.885
+    },
+    "flood|trapspam": {
+      "win": 0.0,
+      "return": -4.735
+    },
+    "flood|evict": {
+      "win": 0.0,
+      "return": -4.735
+    },
+    "noop|passive": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "noop|random": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "noop|trapspam": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "noop|evict": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "random|passive": {
+      "win": 0.01,
+      "return": -71.231875
+    },
+    "random|random": {
+      "win": 0.0,
+      "return": -156.425
+    },
+    "random|trapspam": {
+      "win": 0.0,
+      "return": -93.779375
+    },
+    "random|evict": {
+      "win": 0.0,
+      "return": -173.9
+    }
+  },
+  "new": {
+    "scripted|passive": {
+      "win": 1.0,
+      "return": 260.95375
+    },
+    "scripted|random": {
+      "win": 0.375,
+      "return": 87.70875
+    },
+    "scripted|trapspam": {
+      "win": 0.495,
+      "return": 119.643125
+    },
+    "scripted|evict": {
+      "win": 0.89,
+      "return": 216.718125
+    },
+    "flood|passive": {
+      "win": 0.0,
+      "return": -7.86
+    },
+    "flood|random": {
+      "win": 0.0,
+      "return": -8.01
+    },
+    "flood|trapspam": {
+      "win": 0.0,
+      "return": -7.86
+    },
+    "flood|evict": {
+      "win": 0.0,
+      "return": -7.86
+    },
+    "noop|passive": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "noop|random": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "noop|trapspam": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "noop|evict": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "random|passive": {
+      "win": 0.01,
+      "return": -10.053125
+    },
+    "random|random": {
+      "win": 0.0,
+      "return": -40.868125
+    },
+    "random|trapspam": {
+      "win": 0.0,
+      "return": -22.844375
+    },
+    "random|evict": {
+      "win": 0.0,
+      "return": -38.310625
+    }
+  }
+}

@@ -21,6 +21,7 @@ from ..env.sim_backend import SimBackend
 from ..gnn.encoder import build_encoder
 from ..gnn.q_heads import build_attacker_q, build_defender_q
 from ..gnn.aux_heads import CompromiseHead
+from ..graph_state.feature_schema import DefenderAction as DA
 from ..graph_state.graph_build import build_defender_graph
 from .config import RunConfig
 from .dqn import DQNAgent
@@ -78,8 +79,13 @@ def run_selfplay(cfg: RunConfig, log=print):
         dfn.target.set_detection_head(det_head)
 
     history = {"step": [], "attacker_winrate_train": [], "attacker_winrate_eval": [],
+               "attacker_winrate_vs_passive": [],
                "det_precision": [], "det_recall": [], "episode_len_eval": [],
                "det_positives": [], "det_restored_at": []}
+    if cfg.opponent not in ("learn", "passive"):
+        raise ValueError(f"opponent must be learn|passive, got {cfg.opponent!r}")
+    learn_def = cfg.opponent == "learn"
+    def_noop = (len(DA) - 1) * env.n_targets      # NOOP is the last defender action type
     recent_wins = deque(maxlen=cfg.winrate_window)
 
     # a separate env for evaluation so it never mutates the training rollout state
@@ -92,7 +98,8 @@ def run_selfplay(cfg: RunConfig, log=print):
     for step in range(1, cfg.total_steps + 1):
         adj = obs["adj"] if use_adj else None
         a = atk.act(obs["attacker"]["node_x"], obs["attacker_mask"], step, adj=adj)
-        d = dfn.act(obs["defender"]["node_x"], obs["defender_mask"], step, adj=adj)
+        d = dfn.act(obs["defender"]["node_x"], obs["defender_mask"], step, adj=adj) \
+            if learn_def else def_noop
         ax, dx = obs["attacker"]["node_x"], obs["defender"]["node_x"]
         amask, dmask = obs["attacker_mask"], obs["defender_mask"]
 
@@ -101,8 +108,9 @@ def run_selfplay(cfg: RunConfig, log=print):
         # the graph is static within an episode, so x and nx share `adj`
         atk.store(ax, amask, a, rew["attacker"], nobs["attacker"]["node_x"],
                   nobs["attacker_mask"], done, adj)
-        dfn.store(dx, dmask, d, rew["defender"], nobs["defender"]["node_x"],
-                  nobs["defender_mask"], done, adj)
+        if learn_def:
+            dfn.store(dx, dmask, d, rew["defender"], nobs["defender"]["node_x"],
+                      nobs["defender_mask"], done, adj)
 
         # detection head training sample (defender vantage, ground-truth labels)
         if cfg.aux_detection:
@@ -114,7 +122,9 @@ def run_selfplay(cfg: RunConfig, log=print):
 
         obs = nobs
         if step % cfg.dqn.train_freq == 0:
-            atk.learn(); dfn.learn()
+            atk.learn()
+            if learn_def:
+                dfn.learn()
         if step % cfg.det_every == 0:
             _train_detection(det_head, det_opt, det_buf, det_pos, cfg, rng)
 
@@ -124,11 +134,14 @@ def run_selfplay(cfg: RunConfig, log=print):
             obs = env.reset(ep_seed)
 
         if step % cfg.eval_every == 0 or step == cfg.total_steps:
-            ev = evaluate(eval_env, atk, dfn, det_head, cfg, base_seed=cfg.eval_seed)
+            ev = evaluate(eval_env, atk, dfn if learn_def else None, det_head, cfg,
+                          base_seed=cfg.eval_seed)
+            ev_p = evaluate(eval_env, atk, None, None, cfg, base_seed=cfg.eval_seed)
             history["step"].append(step)
             history["attacker_winrate_train"].append(
                 float(np.mean(recent_wins)) if recent_wins else 0.0)
             history["attacker_winrate_eval"].append(ev["attacker_winrate"])
+            history["attacker_winrate_vs_passive"].append(ev_p["attacker_winrate"])
             history["det_precision"].append(ev["precision"])
             history["det_recall"].append(ev["recall"])
             history["det_positives"].append(ev["positives"])
@@ -138,7 +151,7 @@ def run_selfplay(cfg: RunConfig, log=print):
                 log(f"[{cfg.label} seed{cfg.seed}] step {step:6d} [detector restored "
                     f"to best snapshot, F1 {det_guard.best_f1:.2f}]")
             log(f"[{cfg.label} seed{cfg.seed}] step {step:6d} "
-                f"eval atk-win {ev['attacker_winrate']:.2f} "
+                f"eval atk-win {ev['attacker_winrate']:.2f} (vs passive {ev_p['attacker_winrate']:.2f}) "
                 f"det P/R {ev['precision']:.2f}/{ev['recall']:.2f} (pos {ev['positives']}) "
                 f"len {ev['avg_len']:.0f} eps {atk.epsilon(step):.2f}")
 
@@ -252,6 +265,8 @@ def _train_detection(det_head, det_opt, det_buf, det_pos, cfg, rng):
 
 @torch.no_grad()
 def evaluate(env, atk, dfn, det_head, cfg: RunConfig, base_seed):
+    """Greedy eval on the fixed map set. dfn=None: a passive (always-NOOP) defender."""
+    def_noop = (len(DA) - 1) * env.n_targets
     wins = 0
     lengths = []
     tp = fp = fn = 0
@@ -262,7 +277,8 @@ def evaluate(env, atk, dfn, det_head, cfg: RunConfig, base_seed):
         while not done:
             adj = obs["adj"] if env.procedural else None
             a = atk.act(obs["attacker"]["node_x"], obs["attacker_mask"], 0, greedy=True, adj=adj)
-            d = dfn.act(obs["defender"]["node_x"], obs["defender_mask"], 0, greedy=True, adj=adj)
+            d = def_noop if dfn is None else \
+                dfn.act(obs["defender"]["node_x"], obs["defender_mask"], 0, greedy=True, adj=adj)
             obs, rew, done, info = env.step({"attacker": a, "defender": d})
             steps += 1
             if det_head is not None:

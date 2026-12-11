@@ -27,6 +27,22 @@ Mechanics (see sim_backend for the rules)
                        business-critical), so the defender must defend the path.
   hide_honeypot_kind   honeypots look like edge servers to the attacker (mrk_3 leaked
                        the kind one-hot); a scan still shows their tell (4 open ports).
+
+Winnability (without these a learned defender can make the crown unreachable, and the
+attacker's rewards steer it away from attacking; see STATUS.md "why the attacker never won")
+  trap_budget          at most this many defender traps armed at once (None = unlimited).
+                       Unlimited cheap invisible traps beat even a perfect attacker 94%.
+  attacker_first       resolve the attacker's action before the defender's within a step.
+                       Both choose from the previous observation, so this gives a fresh
+                       foothold one step of use before an eviction can land (with
+                       ground_truth_evict and defender-first, an alert defender always
+                       removes the crown's key foothold first: the crown is unwinnable).
+  crown_shaping        k in the potential-based shaping k * (phi' - phi), phi = -(hops from
+                       the crown to the nearest live foothold or the entry). Telescopes to
+                       k * (phi_T - phi_0), so it points the attacker at the crown without a
+                       reward loop. A graph-distance signal: free to a GNN, hard for an MLP.
+  reward_overrides     ((side, key, value), ...) merged over configs/reward_tables.yaml.
+                       CLI: --env-set reward.attacker.flood_success=0
 """
 from __future__ import annotations
 
@@ -55,6 +71,11 @@ class EnvConfig:
     ground_truth_evict: bool = False
     protect_crown: bool = False
     hide_honeypot_kind: bool = False
+    # ---- winnability ----
+    trap_budget: int | None = None
+    attacker_first: bool = False
+    crown_shaping: float = 0.0
+    reward_overrides: tuple = ()
     # episode step budget (None = the run's max_steps)
     max_steps: int | None = None
 
@@ -74,7 +95,7 @@ class EnvConfig:
         d = asdict(self)
         for k, v in d.items():
             if isinstance(v, tuple):
-                d[k] = list(v)
+                d[k] = [list(x) if isinstance(x, tuple) else x for x in v]
         return d
 
     @classmethod
@@ -83,7 +104,13 @@ class EnvConfig:
             return LEGACY
         names = {f.name for f in fields(cls)}
         kw = {k: (tuple(v) if isinstance(v, list) else v) for k, v in d.items() if k in names}
+        if "reward_overrides" in kw:
+            kw["reward_overrides"] = tuple(tuple(x) for x in kw["reward_overrides"])
         return cls(**kw)
+
+    def reward_table(self):
+        """{(side, key): value} of the reward overrides."""
+        return {(sd, k): float(v) for sd, k, v in self.reward_overrides}
 
     def with_overrides(self, spec: str | None):
         """Apply 'key=value,key=value' overrides, e.g. 'credentials=0,background_noise=0.1'."""
@@ -91,11 +118,19 @@ class EnvConfig:
             return self
         types = {f.name: f.type for f in fields(self)}
         kw = {}
+        rew = dict(self.reward_table())
         for item in spec.split(","):
             if not item.strip():
                 continue
             k, _, v = item.partition("=")
             k, v = k.strip(), v.strip()
+            if k.startswith("reward."):              # reward.<side>.<key>=value
+                _, side, key = k.split(".", 2)
+                if side not in ("attacker", "defender"):
+                    raise ValueError(f"bad reward side in {k!r}: attacker|defender")
+                rew[(side, key)] = float(v)
+                kw["reward_overrides"] = tuple((sd, kk, vv) for (sd, kk), vv in sorted(rew.items()))
+                continue
             if k not in types:
                 raise ValueError(f"unknown env setting {k!r}; valid: {sorted(types)}")
             cur = getattr(self, k)
@@ -106,7 +141,7 @@ class EnvConfig:
                 kw[k] = (int(lo), int(hi or lo))
             elif isinstance(cur, float):
                 kw[k] = float(v)
-            elif k in ("n_max", "t_max", "max_steps"):
+            elif k in ("n_max", "t_max", "max_steps", "trap_budget"):
                 kw[k] = None if v.lower() == "none" else int(v)
             elif isinstance(cur, int):
                 kw[k] = int(v)
@@ -124,6 +159,22 @@ RELATIONAL = EnvConfig(
     crown_intel=True, credentials=True, background_noise=0.08,
     lateral_traffic=True, ground_truth_evict=True, protect_crown=True,
     hide_honeypot_kind=True, max_steps=60,
+    trap_budget=2, attacker_first=True, crown_shaping=5.0,
+    reward_overrides=(
+        ("attacker", "flood_success", 0.0),        # was +8 once per host
+        ("attacker", "flood_attempt", -0.25),      # was -1  } flooding is off the path to
+        ("attacker", "flood_detected", -5.0),      # was -30 } the crown: cheap, not a trap
+        ("attacker", "trap_hit", -30.0),           # was -80: exploits looked fatal
+        ("attacker", "foothold_lost", -5.0),       # was -12
+        ("attacker", "successful_exploit", 200.0), # was +100: the win must dominate shaping
+        ("attacker", "compromise_progress", 5.0),  # was +10: crown_shaping gives direction
+        ("attacker", "key_bonus", 20.0),           # new: first key in the crown's subnet
+        # always-valid actions that do nothing in the sim: under epsilon-exploration
+        # they made random play average -70..-156 per episode vs 0 for NOOP, so the
+        # attacker learned that doing nothing beats exploring
+        ("attacker", "cancel_exploit", -0.25),     # was -4
+        ("attacker", "change_ip", -1.0),           # was -8 (still useful vs rate_limit_ip)
+    ),
 )
 
 PRESETS = {"legacy": LEGACY, "procedural": PROCEDURAL, "relational": RELATIONAL}

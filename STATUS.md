@@ -59,12 +59,47 @@ reasoning pays off" notes from the Claude session.
     GNN defender may still use the flow signal, but the env does not force it.
   - (The 0.34 -> 0.58 detection numbers above are from an earlier version of the
     check; the current code gives 0.20 -> 0.35.)
-- Full runs started 2026-12-10: `--env relational --conditions 2x2,ladder --seeds
-  0-4 --jobs 3` -> `logs/relational/` (log: `logs/relational/train_full.log`).
+- First full-run attempt stopped (2026-12-10, user runs the sweep manually). The 4
+  runs it finished used the old rules and are archived in `logs/relational_v1/`.
+
+## Why the attacker never won (diagnosed 2026-12-10) and the fix
+Every old-rules run had attacker eval win ~0 (`mlp` 0-0.13, `gnn_deep-mlp` 0.00).
+The trained `gnn_deep-mlp` seed 0: defender 100% NOOP (harmless: the scripted
+attacker beats it 100%), attacker NOOP 64% / scan 19% / flood 16% / exploit 0.4%,
+0% wins even vs a passive defender. Causes:
+1. Exploring looked far worse than doing nothing. Random attacker play averaged
+   -71 per episode vs passive (-156 vs a random defender), against 0 for NOOP, mostly
+   from always-valid actions that do nothing in the sim (cancel_exploit -4,
+   change_ip -8) and floods (-1, -30 when detected). The attacker learned NOOP.
+2. Failure outweighed progress: a sprung trap -80 (and the episode ends) vs +10 per
+   pivot, with the epsilon-random defender arming many cheap traps early on.
+3. Nothing pointed at the crown.
+4. Structural (matters once the defender learns): unlimited cheap invisible traps
+   beat even the perfect scripted attacker (wins 0.10); and with ground_truth_evict +
+   defender-first resolution, a defender blocking every compromised host makes the
+   crown unwinnable (0.00): the crown's key foothold is always evicted first.
+
+Fix (relational preset only; legacy and the old rules verified unchanged by rollout
+fingerprint): `trap_budget=2`, `attacker_first=True`, `crown_shaping=5`
+(potential-based, telescopes to k*(phi_T - phi_0)), and attacker reward overrides:
+win +200, trap_hit -30, foothold_lost -5, compromise_progress +5, key_bonus +20 (new),
+flood_success 0, flood_attempt -0.25, flood_detected -5, cancel_exploit -0.25,
+change_ip -1. Defender rewards unchanged.
+
+`scripts/winnability.py` (`logs/winnability.json`, 200 episodes), old -> new:
+- scripted attacker win: vs passive 1.00 -> 1.00, random 0.33 -> 0.38,
+  trap-spam 0.10 -> 0.49, block-every-compromised 0.00 -> 0.89.
+- return vs passive: scripted 142 -> 261, flood -5 -> -8, noop 0, random -71 -> -10.
+
+Training now logs `attacker_winrate_vs_passive` at each eval (separates "the defender
+got good" from "the attacker stopped attacking"); `--opponent passive` trains the
+attacker alone (output `logs/<env>_vs_passive/`).
 
 ## Next
-1. When training finishes: `eval.metrics`, `eval.crossplay`, `eval.generalize` on
-   `logs/relational/`.
-2. Possible env follow-up (needs a decision): give the defender a reason to use
+1. Verify by training (1 seed, 50k each): `gnn_deep` vs `--opponent passive`, then
+   `gnn_deep-mlp` and `mlp-mlp` self-play.
+2. Full sweep (user, manually): `--env relational --conditions 2x2,ladder --seeds
+   0,1,2,3,4 --device cuda --jobs 3 --skip-existing`, then metrics/crossplay/generalize.
+3. Possible env follow-up (needs a decision): give the defender a reason to use
    neighbour evidence, e.g. make the eviction payoff depend on blocking the host the
    flow points to, then re-run the sweep. It would need new training runs.

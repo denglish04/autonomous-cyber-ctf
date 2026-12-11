@@ -13,6 +13,10 @@ nothing to add. mrk_4 makes the question fair:
   sits on another host in its subnet, benign suspicion noise, east-west traffic on
   the switches along an attack path, ground-truth eviction scoring, a protected
   crown, and honeypots that no longer leak their kind.
+- **Winnability** (also `relational`): at most 2 traps armed at once, the attacker's
+  action resolves first within a step, potential-based shaping toward the crown, and
+  attacker rewards that make exploring cheaper than doing nothing (see STATUS.md for
+  why the first runs never saw an attacker win).
 - **Encoder ladder**: `mlp` (node only), `mlp_id` (+ slot position), `mlp_flat`
   (whole graph, no edges), `gnn` (2-layer GraphSAGE), `gnn_deep` (6-layer residual
   GNN). If the GNNs beat `mlp_id`/`mlp_flat`, the edge comes from relations, not position.
@@ -68,6 +72,10 @@ All mrk_4 conditions train with `--train-freq 2 --det-every 4` (the defaults) on
 # env design check, nothing trained: graph-aware vs node-only scripted policies
 uv run python -m cyberbattle.scripts.relational_gap --env relational
 uv run python -m cyberbattle.scripts.mechanic_sweep --episodes 1000 --jobs 6   # each mechanic alone + leave-one-out
+uv run python -m cyberbattle.scripts.winnability    # can the attacker win; do rewards favour attacking?
+
+# diagnostic: train the attacker alone vs a passive defender -> logs/relational_vs_passive/
+uv run python -m cyberbattle.training.train_loop --env relational --conditions gnn_deep --seeds 0 --opponent passive
 
 # pipeline check: the 7 unique conditions (2x2 + ladder), 1 seed, 2k steps
 uv run python -m cyberbattle.training.train_loop --smoke --env relational --conditions 2x2,ladder --jobs 3

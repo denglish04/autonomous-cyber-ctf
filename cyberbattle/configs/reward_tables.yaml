@@ -17,6 +17,8 @@ attacker:
   # goal-directed shaping toward the sparse +100 win (set 0 for the raw table)
   compromise_progress: 10.0   # each NEW non-crown host compromised (pivot)
   discover_bonus: 0.5         # first scan of a host that reveals a vuln
+  key_bonus: 0.0              # first key in the crown's subnet (relational env sets it
+                              # via EnvConfig.reward_overrides, along with its other changes)
 
 defender:
   successful_defense: 100.0     # survived the episode with no successful exploit

@@ -23,6 +23,7 @@ loss and stealth gains value. Eviction is not itself terminal; it feeds the cloc
 """
 from __future__ import annotations
 
+import copy
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -105,6 +106,8 @@ class SimBackend:
         self.cfg = cfg or LEGACY
         self.max_steps = self.cfg.max_steps or max_steps
         self.R = rewards or Rewards()
+        if self.cfg.reward_overrides:            # per-env reward changes (relational)
+            self.R = copy.deepcopy(self.R).apply_overrides(self.cfg.reward_overrides)
         self.rng = np.random.default_rng(0)
         if self.cfg.procedural:
             self.n_max, self.t_max = self.cfg.max_sizes()
@@ -127,6 +130,8 @@ class SimBackend:
         self.rate_limited_ips: set[str] = set()
         self.hosts: dict[str, HostState] = {}
         self.infra_flow: dict[int, float] = {}   # node id -> east-west flow (lateral_traffic)
+        self.key_bonus_paid = False              # key_bonus is paid once per episode
+        self._crown_dist = None                  # node id -> hops to the crown (crown_shaping)
 
     def reset(self, seed: int | None = None):
         if seed is not None:
@@ -184,6 +189,9 @@ class SimBackend:
                 key.key_holder = True
                 if key.vuln_port is None:
                     key.vuln_port = int(self.rng.choice(sorted(key.open_ports)))
+
+        if cfg.crown_shaping:
+            self._crown_dist = self._bfs_dist(t.index[self.crown])
 
         # initial reachable frontier = everything within INIT_RADIUS of entry
         self.reachable: set[int] = set()
@@ -278,6 +286,9 @@ class SimBackend:
                 mask[DA.CLOSE_PORT, ti] = True
             if not hs.trap_armed and not hs.is_honeypot:
                 mask[DA.TRAP_SET, ti] = True
+        if self.cfg.trap_budget is not None and \
+                sum(h.trap_armed for h in self.hosts.values()) >= self.cfg.trap_budget:
+            mask[DA.TRAP_SET, :] = False          # budget spent: no more traps
         if self.cfg.protect_crown:
             # the crown is business-critical: it cannot be cut off or trapped, so the
             # defender has to stop the attacker on the path, not at the door
@@ -306,15 +317,35 @@ class SimBackend:
             hs.attacker_touched = False
             hs.flooding = False
 
-        # ---- defender acts first (so it can catch a same-step flood) ------
-        dd, da = self._apply_defender(def_type, def_target, info)
-        r_def += dd
-        r_atk += da                      # eviction penalty, if any, hits the attacker
+        phi0 = self._phi() if self.cfg.crown_shaping else 0.0
+        if self.cfg.attacker_first:
+            # attacker resolves first: a foothold taken last step can be used now,
+            # before this step's eviction lands (both chose from the same observation)
+            ra_d, rd_d, terminal = self._apply_attacker(atk_type, atk_target, info)
+            r_atk += ra_d
+            r_def += rd_d
+            if not terminal:
+                dd, da = self._apply_defender(def_type, def_target, info)
+                r_def += dd
+                r_atk += da
+        else:
+            # ---- defender acts first (so it can catch a same-step flood) ------
+            dd, da = self._apply_defender(def_type, def_target, info)
+            r_def += dd
+            r_atk += da                      # eviction penalty, if any, hits the attacker
 
-        # ---- attacker acts ------------------------------------------------
-        ra_d, rd_d, terminal = self._apply_attacker(atk_type, atk_target, info)
-        r_atk += ra_d
-        r_def += rd_d
+            # ---- attacker acts ------------------------------------------------
+            ra_d, rd_d, terminal = self._apply_attacker(atk_type, atk_target, info)
+            r_atk += ra_d
+            r_def += rd_d
+
+        # ---- potential-based shaping toward the crown (crown_shaping) -------
+        # k * (phi' - phi): moving a foothold closer pays, losing one costs, and the
+        # episode total telescopes to k * (phi_T - phi_0) - no loop to farm
+        if self.cfg.crown_shaping:
+            shaped = self.cfg.crown_shaping * (self._phi() - phi0)
+            r_atk += shaped
+            info["shaping"] = shaped
 
         # ---- flood detection resolution -----------------------------------
         if not terminal:
@@ -488,6 +519,11 @@ class SimBackend:
                         info["events"].append("attacker_wins")
                         return r, 0.0, True
                     r += ra.get("compromise_progress", 0.0)   # pivot progress
+                    if (hs.key_holder and not self.key_bonus_paid
+                            and self.topo.subnet[name] == self.topo.subnet[self.crown]):
+                        r += ra.get("key_bonus", 0.0)           # the key that opens the crown
+                        self.key_bonus_paid = True
+                        info["events"].append(f"crown_key:{name}")
                     return r, 0.0, False
             info["events"].append(f"exploit_fail:{name}")
             return r, 0.0, False
@@ -554,6 +590,17 @@ class SimBackend:
         return self.rng.random() < p_det
 
     # ---- relational mechanics -------------------------------------------- #
+    def _phi(self):
+        """Shaping potential: -(hops from the crown to the nearest live foothold or
+        the entry point). 0 once the crown itself is compromised."""
+        d = self._crown_dist
+        far = max(d.values()) + 1
+        best = d.get(self.topo.index[self.topo.entry], far)
+        for hs in self.hosts.values():
+            if hs.compromised:
+                best = min(best, d.get(hs.node_id, far))
+        return -float(best)
+
     def _has_key(self, hs):
         """A locked host opens if the attacker holds a live foothold on a key
         holder in the same subnet (the same core switch)."""

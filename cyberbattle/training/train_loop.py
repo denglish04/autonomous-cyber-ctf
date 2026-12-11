@@ -59,7 +59,7 @@ def _label(atk, dfn):
 
 def run_one(encoder, seed, total_steps, out_dir, max_steps=200, eval_every=2500,
             eval_episodes=30, aux_detection=True, buffer_size=None, device="cpu",
-            eps_decay_frac=0.8, env=None, train_freq=2, det_every=4):
+            eps_decay_frac=0.8, env=None, train_freq=2, det_every=4, opponent="learn"):
     from .self_play import run_selfplay, save_checkpoint
 
     atk_enc, def_enc = parse_condition(encoder)
@@ -68,7 +68,8 @@ def run_one(encoder, seed, total_steps, out_dir, max_steps=200, eval_every=2500,
                     seed=seed, total_steps=total_steps,
                     max_steps=max_steps, eval_every=eval_every,
                     eval_episodes=eval_episodes, aux_detection=aux_detection,
-                    device=resolve_device(device), env=env_cfg, det_every=det_every)
+                    device=resolve_device(device), env=env_cfg, det_every=det_every,
+                    opponent=opponent)
     cfg.dqn.train_freq = train_freq
     # epsilon reaches its floor at a fixed fraction of the run (0.8: 50k->40k, 100k->80k)
     cfg.dqn.eps_decay_steps = max(1, int(eps_decay_frac * total_steps))
@@ -88,6 +89,7 @@ def run_one(encoder, seed, total_steps, out_dir, max_steps=200, eval_every=2500,
                "duration_s": dur, "history": result["history"],
                "det_restores": result["det_restores"],
                "det_every": cfg.det_every,
+               "opponent": cfg.opponent,
                "dqn": asdict(cfg.dqn)}
     with open(path, "w") as f:
         json.dump(payload, f, indent=2)
@@ -158,6 +160,9 @@ def main():
                    help="env steps per DQN update (target sync stays every 1k env steps)")
     p.add_argument("--det-every", type=int, default=4,
                    help="env steps per detector update")
+    p.add_argument("--opponent", default="learn", choices=("learn", "passive"),
+                   help="'passive': the defender always NOOPs and does not learn (diagnostic: "
+                        "can the attacker learn to win at all?). Output: <out-dir>_vs_passive")
     p.add_argument("--jobs", type=int, default=1,
                    help="runs to execute in parallel (each ~1-2GB RAM, 1 CPU core)")
     p.add_argument("--skip-existing", action="store_true",
@@ -169,6 +174,8 @@ def main():
     env_cfg = get_env_config(args.env, args.env_set or None)
     tag = args.env + (("__" + args.env_set.replace("=", "").replace(",", "_"))
                       if args.env_set else "")
+    if args.opponent != "learn":
+        tag += f"_vs_{args.opponent}"
     out_dir = args.out_dir or os.path.join(LOG_ROOT, tag)
     # 'ladder' / '2x2' expand to their condition lists; duplicates (the 2x2 diagonal
     # is mlp-mlp = mlp, gnn_deep-gnn_deep = gnn_deep) are run once
@@ -183,7 +190,7 @@ def main():
     common = dict(aux_detection=not args.no_aux, device=args.device,
                   eps_decay_frac=args.eps_decay_frac, max_steps=args.max_steps,
                   env=env_cfg.to_dict(), train_freq=args.train_freq,
-                  det_every=args.det_every)
+                  det_every=args.det_every, opponent=args.opponent)
     if args.smoke:
         run_matrix(conditions, [0], 2_000, out_dir, jobs=args.jobs,
                    skip_existing=args.skip_existing, eval_every=500, eval_episodes=15,
