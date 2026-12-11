@@ -15,6 +15,8 @@ Defenders
   random     uniform over valid actions
   trapspam   arms a trap on the next untrapped host every step
   evict      blocks any compromised host (a perfect detector; ground truth)
+  trapkey    traps the key holder that shares the crown's core switch (the
+             relational counter to the scripted attacker; beats it 100%)
 
 The reward ordering is right when, vs passive, scripted's return is far above
 flood's and noop's (otherwise DQN has reason to farm instead of attack); the env
@@ -47,7 +49,7 @@ SEED0 = 40_000_000
 def old_rules(cfg):
     """The same env with the winnability changes off (the env the first runs used)."""
     return replace(cfg, name=cfg.name + "-old", trap_budget=None, attacker_first=False,
-                   crown_shaping=0.0, reward_overrides=())
+                   crown_shaping=0.0, reward_overrides=(), useful_actions_only=False)
 
 
 class Flood:
@@ -98,6 +100,23 @@ class Evict:
         return int(DA.NOOP * T)
 
 
+class TrapKey:
+    """Arms a trap on the key holder(s) in the crown's subnet (reads ground truth)."""
+
+    def __init__(self, env):
+        self.env = env
+        self.T = env.n_targets
+
+    def act(self, x, mask, adj=None):
+        b, T = self.env.backend, self.T
+        cs = b.topo.subnet[b.crown]
+        for name, hs in b.hosts.items():
+            ti = b.topo.attackable_index[name]
+            if hs.key_holder and b.topo.subnet[name] == cs and mask[DA.TRAP_SET * T + ti]:
+                return int(DA.TRAP_SET * T + ti)
+        return int(DA.NOOP * T)
+
+
 def attackers(env):
     T = env.n_targets
     tid = [env.topo.index[n] for n in env.topo.attackable]
@@ -112,7 +131,8 @@ def defenders(env):
     return {"passive": lambda: Passive(N_DEFENDER_ACTION_TYPES, T),
             "random": lambda: RandomPolicy(seed=2),
             "trapspam": lambda: TrapSpam(T),
-            "evict": lambda: Evict(env)}
+            "evict": lambda: Evict(env),
+            "trapkey": lambda: TrapKey(env)}
 
 
 def play(env, atk, dfn, episodes):
@@ -157,13 +177,13 @@ def main():
     A, D = list(attackers(CyberBattleEnv(cfg=new))), list(defenders(CyberBattleEnv(cfg=new)))
     for key in ("win", "return"):
         print(f"\n=== attacker {key} ({args.episodes} episodes each): old rules -> new rules ===")
-        print(f"{'attacker':10s}" + "".join(f"{d:>22s}" for d in D))
+        print(f"{'attacker':10s}" + "".join(f"{d:>20s}" for d in D))
         for a in A:
             cells = []
             for d in D:
                 o, n = res["old"][f"{a}|{d}"][key], res["new"][f"{a}|{d}"][key]
                 cells.append(f"{o:7.2f} -> {n:7.2f}" if key == "win" else f"{o:7.1f} -> {n:7.1f}")
-            print(f"{a:10s}" + "".join(f"{c:>22s}" for c in cells))
+            print(f"{a:10s}" + "".join(f"{c:>20s}" for c in cells))
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w") as f:
         json.dump({"env": new.to_dict(), "episodes": args.episodes, **res}, f, indent=2)

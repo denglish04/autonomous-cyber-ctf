@@ -85,8 +85,19 @@
         "attacker",
         "change_ip",
         -1.0
+      ],
+      [
+        "attacker",
+        "step",
+        -0.5
+      ],
+      [
+        "attacker",
+        "defeat",
+        -50.0
       ]
     ],
+    "useful_actions_only": true,
     "max_steps": 60
   },
   "episodes": 200,
@@ -107,6 +118,10 @@
       "win": 0.0,
       "return": -76.886875
     },
+    "scripted|trapkey": {
+      "win": 0.0,
+      "return": -47.993125
+    },
     "flood|passive": {
       "win": 0.0,
       "return": -4.735
@@ -123,6 +138,10 @@
       "win": 0.0,
       "return": -4.735
     },
+    "flood|trapkey": {
+      "win": 0.0,
+      "return": -4.735
+    },
     "noop|passive": {
       "win": 0.0,
       "return": 0.0
@@ -136,6 +155,10 @@
       "return": 0.0
     },
     "noop|evict": {
+      "win": 0.0,
+      "return": 0.0
+    },
+    "noop|trapkey": {
       "win": 0.0,
       "return": 0.0
     },
@@ -154,72 +177,92 @@
     "random|evict": {
       "win": 0.0,
       "return": -173.9
+    },
+    "random|trapkey": {
+      "win": 0.0,
+      "return": -76.14875
     }
   },
   "new": {
     "scripted|passive": {
       "win": 1.0,
-      "return": 260.95375
+      "return": 254.60875
     },
     "scripted|random": {
       "win": 0.375,
-      "return": 87.70875
+      "return": 43.06125
     },
     "scripted|trapspam": {
       "win": 0.495,
-      "return": 119.643125
+      "return": 89.678125
     },
     "scripted|evict": {
       "win": 0.89,
-      "return": 216.718125
+      "return": 198.005625
+    },
+    "scripted|trapkey": {
+      "win": 0.0,
+      "return": -61.143125
     },
     "flood|passive": {
       "win": 0.0,
-      "return": -7.86
+      "return": -82.1925
     },
     "flood|random": {
       "win": 0.0,
-      "return": -8.01
+      "return": -83.5575
     },
     "flood|trapspam": {
       "win": 0.0,
-      "return": -7.86
+      "return": -82.1925
     },
     "flood|evict": {
       "win": 0.0,
-      "return": -7.86
+      "return": -82.1925
+    },
+    "flood|trapkey": {
+      "win": 0.0,
+      "return": -82.1925
     },
     "noop|passive": {
       "win": 0.0,
-      "return": 0.0
+      "return": -80.0
     },
     "noop|random": {
       "win": 0.0,
-      "return": 0.0
+      "return": -80.0
     },
     "noop|trapspam": {
       "win": 0.0,
-      "return": 0.0
+      "return": -80.0
     },
     "noop|evict": {
       "win": 0.0,
-      "return": 0.0
+      "return": -80.0
+    },
+    "noop|trapkey": {
+      "win": 0.0,
+      "return": -80.0
     },
     "random|passive": {
-      "win": 0.01,
-      "return": -10.053125
+      "win": 0.365,
+      "return": 61.72125
     },
     "random|random": {
       "win": 0.0,
-      "return": -40.868125
+      "return": -113.426875
     },
     "random|trapspam": {
-      "win": 0.0,
-      "return": -22.844375
+      "win": 0.06,
+      "return": -57.66625
     },
     "random|evict": {
+      "win": 0.02,
+      "return": -106.661875
+    },
+    "random|trapkey": {
       "win": 0.0,
-      "return": -38.310625
+      "return": -64.85375
     }
   }
 }

@@ -43,6 +43,9 @@ attacker's rewards steer it away from attacking; see STATUS.md "why the attacker
                        reward loop. A graph-distance signal: free to a GNN, hard for an MLP.
   reward_overrides     ((side, key, value), ...) merged over configs/reward_tables.yaml.
                        CLI: --env-set reward.attacker.flood_success=0
+  useful_actions_only  attacker masks: no rescans, exploit only a known vulnerability,
+                       no re-flooding a disrupted host. Removes the cheap loops a greedy
+                       DQN attacker fell into (95% of steps repeated the last action).
 """
 from __future__ import annotations
 
@@ -76,6 +79,7 @@ class EnvConfig:
     attacker_first: bool = False
     crown_shaping: float = 0.0
     reward_overrides: tuple = ()
+    useful_actions_only: bool = False
     # episode step budget (None = the run's max_steps)
     max_steps: int | None = None
 
@@ -159,7 +163,7 @@ RELATIONAL = EnvConfig(
     crown_intel=True, credentials=True, background_noise=0.08,
     lateral_traffic=True, ground_truth_evict=True, protect_crown=True,
     hide_honeypot_kind=True, max_steps=60,
-    trap_budget=2, attacker_first=True, crown_shaping=5.0,
+    trap_budget=2, attacker_first=True, crown_shaping=5.0, useful_actions_only=True,
     reward_overrides=(
         ("attacker", "flood_success", 0.0),        # was +8 once per host
         ("attacker", "flood_attempt", -0.25),      # was -1  } flooding is off the path to
@@ -174,6 +178,10 @@ RELATIONAL = EnvConfig(
         # attacker learned that doing nothing beats exploring
         ("attacker", "cancel_exploit", -0.25),     # was -4
         ("attacker", "change_ip", -1.0),           # was -8 (still useful vs rate_limit_ip)
+        # losing and stalling cost the same (-80 either way: trap -30 + defeat -50, or
+        # 60 steps x -0.5 + defeat -50), so neither suicide nor stalling pays
+        ("attacker", "step", -0.5),                # new: per-step time pressure
+        ("attacker", "defeat", -50.0),             # new: any defender win (trap/timeout)
     ),
 )
 

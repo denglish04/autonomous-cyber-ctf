@@ -255,17 +255,22 @@ class SimBackend:
         t = self.topo
         n_types = len(AA)
         mask = np.zeros((n_types, t.n_targets), dtype=bool)
+        useful = self.cfg.useful_actions_only
         for n, hs in self.hosts.items():
             ti = t.attackable_index[n]
             if hs.k_discovered and not hs.k_owned:
-                mask[AA.SCAN, ti] = True
+                # useful_actions_only: no rescans (a scan reveals nothing new)
+                mask[AA.SCAN, ti] = not (useful and hs.k_scanned)
                 # exploiting/flooding a host requires a *currently held* foothold
                 # adjacent to it (it must be in the live reachable frontier). Losing
                 # the pivot to eviction retracts reachability and closes the path,
                 # so detection actually gates whether the attacker can reach the crown.
                 if hs.k_scanned and hs.node_id in self.reachable:
-                    mask[AA.EXPLOIT, ti] = True
-                    mask[AA.FLOOD, ti] = True
+                    # useful_actions_only: exploit only a known vulnerability (a locked
+                    # crown still counts, so which key opens it stays the attacker's
+                    # problem); never re-flood a host that is already disrupted
+                    mask[AA.EXPLOIT, ti] = hs.k_vuln_known or not useful
+                    mask[AA.FLOOD, ti] = not (useful and hs.flood_disrupted)
         # global (typeless) actions: valid at any target slot but we canonicalise
         # on target 0.
         mask[AA.CANCEL_EXPLOIT, 0] = True
@@ -375,6 +380,13 @@ class SimBackend:
             self.winner = "defender"
             r_def += rd["successful_defense"]
             info["events"].append("defender_survives")
+
+        # ---- attacker time pressure + losing cost (0 in the legacy table) --------
+        # step: every step costs, so a loop of useless actions is not free;
+        # defeat: any defender win (trap or timeout) costs, so losing is not neutral
+        r_atk += ra.get("step", 0.0)
+        if self.done and self.winner == "defender":
+            r_atk += ra.get("defeat", 0.0)
 
         info["winner"] = self.winner
         return r_atk, r_def, self.done, info

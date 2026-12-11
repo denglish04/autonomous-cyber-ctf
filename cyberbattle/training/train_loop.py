@@ -160,9 +160,12 @@ def main():
                    help="env steps per DQN update (target sync stays every 1k env steps)")
     p.add_argument("--det-every", type=int, default=4,
                    help="env steps per detector update")
-    p.add_argument("--opponent", default="learn", choices=("learn", "passive"),
-                   help="'passive': the defender always NOOPs and does not learn (diagnostic: "
-                        "can the attacker learn to win at all?). Output: <out-dir>_vs_passive")
+    p.add_argument("--opponent", default="learn",
+                   choices=("learn", "static_defender", "static_attacker", "passive"),
+                   help="learn = self-play. static_defender (alias: passive): the defender "
+                        "always NOOPs, the attacker learns. static_attacker: the scripted "
+                        "graph-aware attacker plays, the defender learns. Output dir gets "
+                        "the mode as a suffix, e.g. logs/relational_static_attacker")
     p.add_argument("--jobs", type=int, default=1,
                    help="runs to execute in parallel (each ~1-2GB RAM, 1 CPU core)")
     p.add_argument("--skip-existing", action="store_true",
@@ -175,7 +178,7 @@ def main():
     tag = args.env + (("__" + args.env_set.replace("=", "").replace(",", "_"))
                       if args.env_set else "")
     if args.opponent != "learn":
-        tag += f"_vs_{args.opponent}"
+        tag += "_" + {"passive": "static_defender"}.get(args.opponent, args.opponent)
     out_dir = args.out_dir or os.path.join(LOG_ROOT, tag)
     # 'ladder' / '2x2' expand to their condition lists; duplicates (the 2x2 diagonal
     # is mlp-mlp = mlp, gnn_deep-gnn_deep = gnn_deep) are run once

@@ -18,6 +18,8 @@ _DEFAULTS = {
         "discover_bonus": 0.5,        # first scan of a host that reveals a vuln
         "key_bonus": 0.0,             # first compromise of the key in the crown's subnet
                                       # (credentials env; set per env via reward_overrides)
+        "step": 0.0,                  # per-step cost (relational: time pressure)
+        "defeat": 0.0,                # paid on any defender win (relational)
     },
     "defender": {
         "successful_defense": 100.0, "rate_limit_ip": -8.0, "rate_limit_port": -12.0,

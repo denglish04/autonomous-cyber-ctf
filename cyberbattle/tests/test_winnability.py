@@ -4,7 +4,9 @@
   * trap_budget stops the defender arming more than that many traps;
   * attacker_first: a key foothold held at the start of a step opens the crown even
     if the defender blocks that foothold in the same step (defender-first: locked);
-  * crown_shaping telescopes: the episode's shaping sums to k * (phi_T - phi_0)."""
+  * crown_shaping telescopes: the episode's shaping sums to k * (phi_T - phi_0);
+  * stalling and losing cost the same (-80); useful_actions_only blocks loop actions;
+  * the static-opponent modes train only the learning side (needs torch)."""
 import numpy as np
 from dataclasses import replace
 
@@ -89,6 +91,61 @@ def test_shaping_telescopes():
         assert abs(total - k * (env.backend._phi() - phi0)) < 1e-6, (total, phi0)
 
 
+def test_stall_costs_like_a_loss():
+    """A NOOP attacker vs a passive defender: 60 x step + defeat = -80, the same as a
+    sprung trap (trap_hit + defeat), so neither stalling nor suicide pays."""
+    env = CyberBattleEnv(cfg=get_env_config("relational"))
+    R = env.backend.R.attacker
+    T = env.n_targets
+    env.reset(0)
+    total, done = 0.0, False
+    while not done:
+        _, r, done, info = env.step({"attacker": AA.NOOP * T, "defender": DA.NOOP * T})
+        total += r["attacker"]
+    stall = env.backend.max_steps * R["step"] + R["defeat"]
+    assert abs(total - stall) < 1e-9, (total, stall)
+    assert abs(stall - (R["trap_hit"] + R["defeat"])) < 1e-9, "stall != trap cost"
+
+
+def test_useful_actions_only():
+    env = CyberBattleEnv(cfg=get_env_config("relational"))
+    T = env.n_targets
+    obs = env.reset(0)
+    b = env.backend
+    scan = np.flatnonzero(obs["attacker_mask"][AA.SCAN * T:(AA.SCAN + 1) * T])
+    obs, _, _, _ = env.step({"attacker": AA.SCAN * T + scan[0], "defender": DA.NOOP * T})
+    assert not obs["attacker_mask"][AA.SCAN * T + scan[0]], "rescan still allowed"
+    m = obs["attacker_mask"]
+    for name, hs in b.hosts.items():
+        ti = b.topo.attackable_index[name]
+        if m[AA.EXPLOIT * T + ti]:
+            assert hs.k_vuln_known, f"blind exploit allowed on {name}"
+        if hs.flood_disrupted:
+            assert not m[AA.FLOOD * T + ti], f"re-flood allowed on {name}"
+
+
+def test_static_modes():
+    try:
+        import torch  # noqa: F401
+    except Exception:
+        print("SKIP test_static_modes (torch not installed)"); return
+    from cyberbattle.training.config import RunConfig
+    from cyberbattle.training.self_play import run_selfplay
+    for opp, atk_learns, def_learns in (("static_attacker", False, True),
+                                        ("static_defender", True, False)):
+        cfg = RunConfig(encoder="mlp", seed=0, total_steps=400, eval_every=400,
+                        eval_episodes=2, env=get_env_config("relational"), opponent=opp)
+        cfg.dqn.learn_starts = 100
+        cfg.dqn.batch_size = 16
+        cfg.dqn.buffer_size = 500
+        out = run_selfplay(cfg, log=lambda *a, **k: None)
+        a, d = out["agents"]["attacker"], out["agents"]["defender"]
+        assert (a.learn_steps > 0) == atk_learns, (opp, a.learn_steps)
+        assert (d.learn_steps > 0) == def_learns, (opp, d.learn_steps)
+        assert ("attacker_winrate_vs_passive" in out["history"]) == atk_learns
+
+
 if __name__ == "__main__":
     test_reward_overrides(); test_trap_budget(); test_attacker_first(); test_shaping_telescopes()
+    test_stall_costs_like_a_loss(); test_useful_actions_only(); test_static_modes()
     print("PASS test_winnability")
