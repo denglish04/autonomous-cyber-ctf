@@ -25,8 +25,8 @@ class DQNConfig:
     eps_decay_steps: int = 40_000    # ε 1.0→0.1 over 80% of the 50k run (poster spec)
     batch_size: int = 128
     learn_starts: int = 1_000
-    train_freq: int = 1
-    target_update_freq: int = 1_000
+    train_freq: int = 1                # env steps per gradient update (--train-freq)
+    target_update_freq: int = 1_000    # in env steps, whatever train_freq is
     grad_clip: float = 10.0
     double_dqn: bool = True
 
@@ -130,10 +130,19 @@ class DQNAgent:
         if len(self.buffer) < max(c.batch_size, c.learn_starts):
             return None
         x, mask, a, r, nx, nmask, done, adj = self.buffer.sample(c.batch_size, self.rng)
-        q = self.q(x, adj).gather(1, a[:, None]).squeeze(1)
+        # defender: the (frozen-here) detector feeds every Q-net; run it ONCE over
+        # [x; nx] instead of inside each of the three forwards below
+        dp = dnp = None
+        det_prob = getattr(self.q, "detection_prob", None)
+        if det_prob is not None and self.q.use_detection:
+            both = det_prob(torch.cat([x, nx]),
+                            None if adj is None else torch.cat([adj, adj]))
+            if both is not None:
+                dp, dnp = both.split(x.shape[0])
+        q = self.q(x, adj, det_prob=dp).gather(1, a[:, None]).squeeze(1)
         with torch.no_grad():
-            nq_online = self.q(nx, adj)
-            nq_target = self.target(nx, adj)
+            nq_online = self.q(nx, adj, det_prob=dnp)
+            nq_target = self.target(nx, adj, det_prob=dnp)
             neg = torch.finfo(nq_target.dtype).min
             nq_online = nq_online.masked_fill(~nmask, neg)
             nq_target = nq_target.masked_fill(~nmask, neg)
@@ -149,6 +158,8 @@ class DQNAgent:
         nn.utils.clip_grad_norm_(self.q.parameters(), c.grad_clip)
         self.opt.step()
         self.learn_steps += 1
-        if self.learn_steps % c.target_update_freq == 0:
+        # target_update_freq is in ENV steps: with train_freq k, sync every
+        # target_update_freq / k learn steps (train_freq 1 -> unchanged)
+        if self.learn_steps % max(1, c.target_update_freq // c.train_freq) == 0:
             self.target.load_state_dict(self.q.state_dict())
         return float(loss.item())

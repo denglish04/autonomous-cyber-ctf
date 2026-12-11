@@ -22,12 +22,20 @@ reasoning pays off" notes from the Claude session.
   relational: node-only 0.19 vs graph-aware 1.00 (gap +0.81, CI [0.76, 0.85]).
   Detection signal (noise 0.08): P(comp | suspicious) 0.34 -> 0.58 with uplink flow.
 
+- SPEED (2026-12-10): `--device` now defaults to `auto` (CUDA). The defender's
+  detector runs once per DQN update instead of inside each of the 3 Q forwards. Q
+  assembly is one gather, not a per-type loop. Outputs are bit-identical to before.
+  New flags `--train-freq k` (target sync stays every 1k env steps) and
+  `--det-every k`. gnn_deep relational on an RTX 5060: 35 ms/step with updates every step
+  (~30 min per 50k run), 19 ms with `--train-freq 2 --det-every 4`, 14 ms with
+  `--train-freq 4 --det-every 4`. CPU: >2 s/step, don't use it.
+
+- Decision (2026-12-10): every mrk_4 condition trains with `--train-freq 2
+  --det-every 4` (now the train_loop defaults). Only comparability BETWEEN mrk_4
+  conditions matters, not with mrk_3.
+
 ## Next
-1. SPEED: relational training is far too slow on CPU (profile: ~0.08 s per learn
-   step; time is in encoder forward/backward + detector training every step).
-   Options: train detector every k steps, smaller batch for detector, use CUDA,
-   train_freq 2-4.
-2. Finish smoke test: `python -m cyberbattle.training.train_loop --smoke --env relational --conditions ladder`.
-3. Not yet ported/updated: `eval/crossplay.py`, `eval/generalize.py` (bigger graphs),
+1. Finish smoke test: `python -m cyberbattle.training.train_loop --smoke --env relational --conditions ladder`.
+2. Not yet ported/updated: `eval/crossplay.py`, `eval/generalize.py` (bigger graphs),
    metrics last-K bootstrap CIs + factorial effects; tests not yet updated for the
    new signatures (adj arg, encoder ladder, procedural env).

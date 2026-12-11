@@ -24,6 +24,7 @@ class RunConfig:
     aux_detection: bool = True        # train+report the defender compromise head
     aux_lr: float = 1e-3
     aux_batch: int = 128
+    det_every: int = 1                # env steps per detector update (--det-every)
     device: str = "cpu"
     env: EnvConfig = field(default_factory=lambda: LEGACY)
     dqn: DQNConfig = field(default_factory=DQNConfig)

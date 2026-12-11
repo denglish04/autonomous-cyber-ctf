@@ -115,6 +115,7 @@ def run_selfplay(cfg: RunConfig, log=print):
         obs = nobs
         if step % cfg.dqn.train_freq == 0:
             atk.learn(); dfn.learn()
+        if step % cfg.det_every == 0:
             _train_detection(det_head, det_opt, det_buf, det_pos, cfg, rng)
 
         if done:
