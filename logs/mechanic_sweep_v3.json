@@ -1,0 +1,1751 @@
+{
+  "episodes": 500,
+  "results": [
+    {
+      "env": {
+        "name": "legacy",
+        "procedural": false,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": null
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 6.884,
+        "relational_len": 15.314,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.029962039045553144,
+        "relational_precision": 0.005387931034482759,
+        "local_evictions": 221.0,
+        "relational_evictions": 10.0,
+        "local_return": -125.634,
+        "relational_return": -212.582,
+        "return_gap": -86.948,
+        "return_gap_ci": [
+          -105.40620000000001,
+          -69.5197
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.0,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 0,
+        "n_with_flow": 0
+      },
+      "label": "legacy"
+    },
+    {
+      "env": {
+        "name": "procedural",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.194,
+        "relational_len": 17.756,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.04517258994380793,
+        "relational_precision": 0.008898776418242492,
+        "local_evictions": 619.0,
+        "relational_evictions": 24.0,
+        "local_return": -167.406,
+        "relational_return": -311.422,
+        "return_gap": -144.016,
+        "return_gap_ci": [
+          -163.70049999999998,
+          -124.7793
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24536404450517274,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 5123,
+        "n_with_flow": 0
+      },
+      "label": "procedural"
+    },
+    {
+      "env": {
+        "name": "procedural+crown_intel=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 7.88,
+        "relational_len": 7.136,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.04517258994380793,
+        "relational_precision": 0.008898776418242492,
+        "local_evictions": 619.0,
+        "relational_evictions": 24.0,
+        "local_return": -167.406,
+        "relational_return": -311.422,
+        "return_gap": -144.016,
+        "return_gap_ci": [
+          -163.70049999999998,
+          -124.7793
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24536404450517274,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 5123,
+        "n_with_flow": 0
+      },
+      "label": "procedural+crown_intel"
+    },
+    {
+      "env": {
+        "name": "procedural+credentials=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": true,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 0.408,
+        "relational_win": 0.64,
+        "local_len": 45.812,
+        "relational_len": 41.554,
+        "gap": 0.232,
+        "gap_ci": [
+          0.178,
+          0.286
+        ]
+      },
+      "defender": {
+        "local_precision": 0.04981088988796118,
+        "relational_precision": 0.011967090501121914,
+        "local_evictions": 698.0,
+        "relational_evictions": 32.0,
+        "local_return": -170.56,
+        "relational_return": -307.196,
+        "return_gap": -136.636,
+        "return_gap_ci": [
+          -157.08055000000002,
+          -115.90615000000003
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.2955422203171882,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 4666,
+        "n_with_flow": 0
+      },
+      "label": "procedural+credentials"
+    },
+    {
+      "env": {
+        "name": "procedural+background_noise=0.08",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.08,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.1,
+        "relational_len": 18.156,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.06760182524928172,
+        "relational_precision": 0.03524559430071241,
+        "local_evictions": 1200.0,
+        "relational_evictions": 94.0,
+        "local_return": -107.394,
+        "relational_return": -279.38,
+        "return_gap": -171.986,
+        "return_gap_ci": [
+          -190.5701,
+          -152.89579999999998
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.16356473305257438,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 22083,
+        "n_with_flow": 0
+      },
+      "label": "procedural+background_noise"
+    },
+    {
+      "env": {
+        "name": "procedural+lateral_traffic=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": true,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.194,
+        "relational_len": 17.756,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.04517258994380793,
+        "relational_precision": 0.04446625396346067,
+        "local_evictions": 619.0,
+        "relational_evictions": 589.0,
+        "local_return": -167.406,
+        "relational_return": -165.096,
+        "return_gap": 2.31,
+        "return_gap_ci": [
+          -11.42705,
+          16.282049999999998
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24536404450517274,
+        "p_comp_given_suspicion_and_uplink_flow": 0.2457444727059284,
+        "n_suspicious": 5123,
+        "n_with_flow": 5111
+      },
+      "label": "procedural+lateral_traffic"
+    },
+    {
+      "env": {
+        "name": "procedural+ground_truth_evict=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": true,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.194,
+        "relational_len": 17.756,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.05953050323306157,
+        "relational_precision": 0.06787163408336407,
+        "local_evictions": 847.0,
+        "relational_evictions": 184.0,
+        "local_return": -357.28,
+        "relational_return": -297.022,
+        "return_gap": 60.258,
+        "return_gap_ci": [
+          35.9278,
+          84.51835
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24536404450517274,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 5123,
+        "n_with_flow": 0
+      },
+      "label": "procedural+ground_truth_evict"
+    },
+    {
+      "env": {
+        "name": "procedural+protect_crown=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": true,
+        "hide_honeypot_kind": false,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.194,
+        "relational_len": 17.756,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.04628575764473784,
+        "relational_precision": 0.015677491601343786,
+        "local_evictions": 610.0,
+        "relational_evictions": 42.0,
+        "local_return": -172.26,
+        "relational_return": -304.28,
+        "return_gap": -132.02,
+        "return_gap_ci": [
+          -152.49405,
+          -111.76155000000001
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24536404450517274,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 5123,
+        "n_with_flow": 0
+      },
+      "label": "procedural+protect_crown"
+    },
+    {
+      "env": {
+        "name": "procedural+hide_honeypot_kind=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": true,
+        "trap_budget": null,
+        "attacker_first": false,
+        "crown_shaping": 0.0,
+        "reward_overrides": [],
+        "useful_actions_only": false,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 12.268,
+        "relational_len": 18.576,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.04384582318383723,
+        "relational_precision": 0.011013215859030838,
+        "local_evictions": 612.0,
+        "relational_evictions": 30.0,
+        "local_return": -176.3,
+        "relational_return": -314.386,
+        "return_gap": -138.086,
+        "return_gap_ci": [
+          -158.95875,
+          -117.43685000000002
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.26999022482893453,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 5115,
+        "n_with_flow": 0
+      },
+      "label": "procedural+hide_honeypot_kind"
+    },
+    {
+      "env": {
+        "name": "relational",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "trap_budget": 2,
+        "attacker_first": true,
+        "crown_shaping": 5.0,
+        "reward_overrides": [
+          [
+            "attacker",
+            "flood_success",
+            0.0
+          ],
+          [
+            "attacker",
+            "flood_attempt",
+            -0.25
+          ],
+          [
+            "attacker",
+            "flood_detected",
+            -5.0
+          ],
+          [
+            "attacker",
+            "trap_hit",
+            -30.0
+          ],
+          [
+            "attacker",
+            "foothold_lost",
+            -5.0
+          ],
+          [
+            "attacker",
+            "successful_exploit",
+            200.0
+          ],
+          [
+            "attacker",
+            "compromise_progress",
+            5.0
+          ],
+          [
+            "attacker",
+            "key_bonus",
+            20.0
+          ],
+          [
+            "attacker",
+            "cancel_exploit",
+            -0.25
+          ],
+          [
+            "attacker",
+            "change_ip",
+            -1.0
+          ],
+          [
+            "attacker",
+            "step",
+            -0.5
+          ],
+          [
+            "attacker",
+            "defeat",
+            -50.0
+          ]
+        ],
+        "useful_actions_only": true,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 0.19,
+        "relational_win": 1.0,
+        "local_len": 55.49,
+        "relational_len": 12.57,
+        "gap": 0.81,
+        "gap_ci": [
+          0.774,
+          0.844
+        ]
+      },
+      "defender": {
+        "local_precision": 0.1438664336444428,
+        "relational_precision": 0.17236716512885777,
+        "local_evictions": 3869.0,
+        "relational_evictions": 4334.0,
+        "local_return": -414.024,
+        "relational_return": -329.398,
+        "return_gap": 84.626,
+        "return_gap_ci": [
+          62.95175,
+          106.688
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.31448745802883665,
+        "p_comp_given_suspicion_and_uplink_flow": 0.41529182189107683,
+        "n_suspicious": 40504,
+        "n_with_flow": 22548
+      },
+      "label": "relational"
+    },
+    {
+      "env": {
+        "name": "relational+crown_intel=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "trap_budget": 2,
+        "attacker_first": true,
+        "crown_shaping": 5.0,
+        "reward_overrides": [
+          [
+            "attacker",
+            "flood_success",
+            0.0
+          ],
+          [
+            "attacker",
+            "flood_attempt",
+            -0.25
+          ],
+          [
+            "attacker",
+            "flood_detected",
+            -5.0
+          ],
+          [
+            "attacker",
+            "trap_hit",
+            -30.0
+          ],
+          [
+            "attacker",
+            "foothold_lost",
+            -5.0
+          ],
+          [
+            "attacker",
+            "successful_exploit",
+            200.0
+          ],
+          [
+            "attacker",
+            "compromise_progress",
+            5.0
+          ],
+          [
+            "attacker",
+            "key_bonus",
+            20.0
+          ],
+          [
+            "attacker",
+            "cancel_exploit",
+            -0.25
+          ],
+          [
+            "attacker",
+            "change_ip",
+            -1.0
+          ],
+          [
+            "attacker",
+            "step",
+            -0.5
+          ],
+          [
+            "attacker",
+            "defeat",
+            -50.0
+          ]
+        ],
+        "useful_actions_only": true,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 0.45,
+        "relational_win": 0.582,
+        "local_len": 45.288,
+        "relational_len": 43.032,
+        "gap": 0.132,
+        "gap_ci": [
+          0.076,
+          0.188
+        ]
+      },
+      "defender": {
+        "local_precision": 0.1438664336444428,
+        "relational_precision": 0.17236716512885777,
+        "local_evictions": 3869.0,
+        "relational_evictions": 4334.0,
+        "local_return": -414.024,
+        "relational_return": -329.398,
+        "return_gap": 84.626,
+        "return_gap_ci": [
+          62.95175,
+          106.688
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.31448745802883665,
+        "p_comp_given_suspicion_and_uplink_flow": 0.41529182189107683,
+        "n_suspicious": 40504,
+        "n_with_flow": 22548
+      },
+      "label": "relational-crown_intel"
+    },
+    {
+      "env": {
+        "name": "relational+credentials=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": false,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "trap_budget": 2,
+        "attacker_first": true,
+        "crown_shaping": 5.0,
+        "reward_overrides": [
+          [
+            "attacker",
+            "flood_success",
+            0.0
+          ],
+          [
+            "attacker",
+            "flood_attempt",
+            -0.25
+          ],
+          [
+            "attacker",
+            "flood_detected",
+            -5.0
+          ],
+          [
+            "attacker",
+            "trap_hit",
+            -30.0
+          ],
+          [
+            "attacker",
+            "foothold_lost",
+            -5.0
+          ],
+          [
+            "attacker",
+            "successful_exploit",
+            200.0
+          ],
+          [
+            "attacker",
+            "compromise_progress",
+            5.0
+          ],
+          [
+            "attacker",
+            "key_bonus",
+            20.0
+          ],
+          [
+            "attacker",
+            "cancel_exploit",
+            -0.25
+          ],
+          [
+            "attacker",
+            "change_ip",
+            -1.0
+          ],
+          [
+            "attacker",
+            "step",
+            -0.5
+          ],
+          [
+            "attacker",
+            "defeat",
+            -50.0
+          ]
+        ],
+        "useful_actions_only": true,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 8.316,
+        "relational_len": 7.186,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.1323265166424232,
+        "relational_precision": 0.16165109593963348,
+        "local_evictions": 3093.0,
+        "relational_evictions": 3599.0,
+        "local_return": -417.436,
+        "relational_return": -345.224,
+        "return_gap": 72.212,
+        "return_gap_ci": [
+          49.62975,
+          95.48209999999997
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.2638059957467243,
+        "p_comp_given_suspicion_and_uplink_flow": 0.3983765818739614,
+        "n_suspicious": 29154,
+        "n_with_flow": 15646
+      },
+      "label": "relational-credentials"
+    },
+    {
+      "env": {
+        "name": "relational+background_noise=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.0,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "trap_budget": 2,
+        "attacker_first": true,
+        "crown_shaping": 5.0,
+        "reward_overrides": [
+          [
+            "attacker",
+            "flood_success",
+            0.0
+          ],
+          [
+            "attacker",
+            "flood_attempt",
+            -0.25
+          ],
+          [
+            "attacker",
+            "flood_detected",
+            -5.0
+          ],
+          [
+            "attacker",
+            "trap_hit",
+            -30.0
+          ],
+          [
+            "attacker",
+            "foothold_lost",
+            -5.0
+          ],
+          [
+            "attacker",
+            "successful_exploit",
+            200.0
+          ],
+          [
+            "attacker",
+            "compromise_progress",
+            5.0
+          ],
+          [
+            "attacker",
+            "key_bonus",
+            20.0
+          ],
+          [
+            "attacker",
+            "cancel_exploit",
+            -0.25
+          ],
+          [
+            "attacker",
+            "change_ip",
+            -1.0
+          ],
+          [
+            "attacker",
+            "step",
+            -0.5
+          ],
+          [
+            "attacker",
+            "defeat",
+            -50.0
+          ]
+        ],
+        "useful_actions_only": true,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 0.194,
+        "relational_win": 1.0,
+        "local_len": 54.936,
+        "relational_len": 12.73,
+        "gap": 0.806,
+        "gap_ci": [
+          0.772,
+          0.84
+        ]
+      },
+      "defender": {
+        "local_precision": 0.13814175269663442,
+        "relational_precision": 0.1626762139181025,
+        "local_evictions": 2984.0,
+        "relational_evictions": 3635.0,
+        "local_return": -453.714,
+        "relational_return": -392.912,
+        "return_gap": 60.802,
+        "return_gap_ci": [
+          36.9632,
+          85.30274999999999
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.4029740690672238,
+        "p_comp_given_suspicion_and_uplink_flow": 0.403007148139019,
+        "n_suspicious": 8137,
+        "n_with_flow": 8114
+      },
+      "label": "relational-background_noise"
+    },
+    {
+      "env": {
+        "name": "relational+lateral_traffic=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": false,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "trap_budget": 2,
+        "attacker_first": true,
+        "crown_shaping": 5.0,
+        "reward_overrides": [
+          [
+            "attacker",
+            "flood_success",
+            0.0
+          ],
+          [
+            "attacker",
+            "flood_attempt",
+            -0.25
+          ],
+          [
+            "attacker",
+            "flood_detected",
+            -5.0
+          ],
+          [
+            "attacker",
+            "trap_hit",
+            -30.0
+          ],
+          [
+            "attacker",
+            "foothold_lost",
+            -5.0
+          ],
+          [
+            "attacker",
+            "successful_exploit",
+            200.0
+          ],
+          [
+            "attacker",
+            "compromise_progress",
+            5.0
+          ],
+          [
+            "attacker",
+            "key_bonus",
+            20.0
+          ],
+          [
+            "attacker",
+            "cancel_exploit",
+            -0.25
+          ],
+          [
+            "attacker",
+            "change_ip",
+            -1.0
+          ],
+          [
+            "attacker",
+            "step",
+            -0.5
+          ],
+          [
+            "attacker",
+            "defeat",
+            -50.0
+          ]
+        ],
+        "useful_actions_only": true,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 0.19,
+        "relational_win": 1.0,
+        "local_len": 55.49,
+        "relational_len": 12.57,
+        "gap": 0.81,
+        "gap_ci": [
+          0.774,
+          0.844
+        ]
+      },
+      "defender": {
+        "local_precision": 0.1438664336444428,
+        "relational_precision": 0.16229689807976366,
+        "local_evictions": 3869.0,
+        "relational_evictions": 879.0,
+        "local_return": -414.024,
+        "relational_return": -509.032,
+        "return_gap": -95.008,
+        "return_gap_ci": [
+          -122.3219,
+          -67.42795
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.31448745802883665,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 40504,
+        "n_with_flow": 0
+      },
+      "label": "relational-lateral_traffic"
+    },
+    {
+      "env": {
+        "name": "relational+ground_truth_evict=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": false,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "trap_budget": 2,
+        "attacker_first": true,
+        "crown_shaping": 5.0,
+        "reward_overrides": [
+          [
+            "attacker",
+            "flood_success",
+            0.0
+          ],
+          [
+            "attacker",
+            "flood_attempt",
+            -0.25
+          ],
+          [
+            "attacker",
+            "flood_detected",
+            -5.0
+          ],
+          [
+            "attacker",
+            "trap_hit",
+            -30.0
+          ],
+          [
+            "attacker",
+            "foothold_lost",
+            -5.0
+          ],
+          [
+            "attacker",
+            "successful_exploit",
+            200.0
+          ],
+          [
+            "attacker",
+            "compromise_progress",
+            5.0
+          ],
+          [
+            "attacker",
+            "key_bonus",
+            20.0
+          ],
+          [
+            "attacker",
+            "cancel_exploit",
+            -0.25
+          ],
+          [
+            "attacker",
+            "change_ip",
+            -1.0
+          ],
+          [
+            "attacker",
+            "step",
+            -0.5
+          ],
+          [
+            "attacker",
+            "defeat",
+            -50.0
+          ]
+        ],
+        "useful_actions_only": true,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 0.19,
+        "relational_win": 1.0,
+        "local_len": 55.49,
+        "relational_len": 12.57,
+        "gap": 0.81,
+        "gap_ci": [
+          0.774,
+          0.844
+        ]
+      },
+      "defender": {
+        "local_precision": 0.14016829052258636,
+        "relational_precision": 0.16428485165653556,
+        "local_evictions": 3798.0,
+        "relational_evictions": 4081.0,
+        "local_return": -51.118,
+        "relational_return": -21.862,
+        "return_gap": 29.256,
+        "return_gap_ci": [
+          9.3831,
+          48.68499999999998
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.31448745802883665,
+        "p_comp_given_suspicion_and_uplink_flow": 0.41529182189107683,
+        "n_suspicious": 40504,
+        "n_with_flow": 22548
+      },
+      "label": "relational-ground_truth_evict"
+    },
+    {
+      "env": {
+        "name": "relational+protect_crown=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": false,
+        "hide_honeypot_kind": true,
+        "trap_budget": 2,
+        "attacker_first": true,
+        "crown_shaping": 5.0,
+        "reward_overrides": [
+          [
+            "attacker",
+            "flood_success",
+            0.0
+          ],
+          [
+            "attacker",
+            "flood_attempt",
+            -0.25
+          ],
+          [
+            "attacker",
+            "flood_detected",
+            -5.0
+          ],
+          [
+            "attacker",
+            "trap_hit",
+            -30.0
+          ],
+          [
+            "attacker",
+            "foothold_lost",
+            -5.0
+          ],
+          [
+            "attacker",
+            "successful_exploit",
+            200.0
+          ],
+          [
+            "attacker",
+            "compromise_progress",
+            5.0
+          ],
+          [
+            "attacker",
+            "key_bonus",
+            20.0
+          ],
+          [
+            "attacker",
+            "cancel_exploit",
+            -0.25
+          ],
+          [
+            "attacker",
+            "change_ip",
+            -1.0
+          ],
+          [
+            "attacker",
+            "step",
+            -0.5
+          ],
+          [
+            "attacker",
+            "defeat",
+            -50.0
+          ]
+        ],
+        "useful_actions_only": true,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 0.19,
+        "relational_win": 1.0,
+        "local_len": 55.49,
+        "relational_len": 12.57,
+        "gap": 0.81,
+        "gap_ci": [
+          0.774,
+          0.844
+        ]
+      },
+      "defender": {
+        "local_precision": 0.14115752095764542,
+        "relational_precision": 0.1708389149363697,
+        "local_evictions": 3856.0,
+        "relational_evictions": 4081.0,
+        "local_return": -407.054,
+        "relational_return": -313.676,
+        "return_gap": 93.378,
+        "return_gap_ci": [
+          71.09389999999999,
+          116.32059999999998
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.31448745802883665,
+        "p_comp_given_suspicion_and_uplink_flow": 0.41529182189107683,
+        "n_suspicious": 40504,
+        "n_with_flow": 22548
+      },
+      "label": "relational-protect_crown"
+    },
+    {
+      "env": {
+        "name": "relational+hide_honeypot_kind=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": false,
+        "trap_budget": 2,
+        "attacker_first": true,
+        "crown_shaping": 5.0,
+        "reward_overrides": [
+          [
+            "attacker",
+            "flood_success",
+            0.0
+          ],
+          [
+            "attacker",
+            "flood_attempt",
+            -0.25
+          ],
+          [
+            "attacker",
+            "flood_detected",
+            -5.0
+          ],
+          [
+            "attacker",
+            "trap_hit",
+            -30.0
+          ],
+          [
+            "attacker",
+            "foothold_lost",
+            -5.0
+          ],
+          [
+            "attacker",
+            "successful_exploit",
+            200.0
+          ],
+          [
+            "attacker",
+            "compromise_progress",
+            5.0
+          ],
+          [
+            "attacker",
+            "key_bonus",
+            20.0
+          ],
+          [
+            "attacker",
+            "cancel_exploit",
+            -0.25
+          ],
+          [
+            "attacker",
+            "change_ip",
+            -1.0
+          ],
+          [
+            "attacker",
+            "step",
+            -0.5
+          ],
+          [
+            "attacker",
+            "defeat",
+            -50.0
+          ]
+        ],
+        "useful_actions_only": true,
+        "max_steps": 60
+      },
+      "episodes": 500,
+      "attacker": {
+        "local_win": 0.186,
+        "relational_win": 1.0,
+        "local_len": 55.618,
+        "relational_len": 12.608,
+        "gap": 0.814,
+        "gap_ci": [
+          0.778,
+          0.848
+        ]
+      },
+      "defender": {
+        "local_precision": 0.1407796328473219,
+        "relational_precision": 0.1738438904131377,
+        "local_evictions": 3727.0,
+        "relational_evictions": 4372.0,
+        "local_return": -406.882,
+        "relational_return": -329.912,
+        "return_gap": 76.97,
+        "return_gap_ci": [
+          51.8849,
+          100.73719999999999
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.30147970153028963,
+        "p_comp_given_suspicion_and_uplink_flow": 0.40582603566405007,
+        "n_suspicious": 39535,
+        "n_with_flow": 22039
+      },
+      "label": "relational-hide_honeypot_kind"
+    }
+  ]
+}

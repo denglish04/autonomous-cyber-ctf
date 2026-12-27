@@ -35,7 +35,36 @@ def _run():
         q = build_q(build_encoder("gnn", topo), topo)
         out = q(x)
         assert out.shape == (4, dim), (out.shape, dim)
+    _ladder_relational()
     print("PASS test_encoder_parity")
+
+
+def _ladder_relational():
+    """mrk_4 ladder on the padded relational layout: every encoder ~400k (within
+    5% of each other), per-sample adjacency accepted, Q dims right."""
+    from cyberbattle.env.cyberbattle_env import CyberBattleEnv
+    from cyberbattle.env.env_config import get_env_config
+    from cyberbattle.gnn.encoder import build_encoder, count_params, ENCODER_KINDS
+    from cyberbattle.gnn.q_heads import build_attacker_q, build_defender_q
+
+    env = CyberBattleEnv(cfg=get_env_config("relational"))
+    topo, F = env.topo, env.node_dim
+    obs = [env.reset(s) for s in range(3)]
+    x = torch.as_tensor(np.stack([o["defender"]["node_x"] for o in obs]))
+    adj = torch.as_tensor(np.stack([o["adj"] for o in obs]))
+    counts = {}
+    for kind in ENCODER_KINDS:
+        enc = build_encoder(kind, topo, node_dim=F)
+        counts[kind] = count_params(enc)
+        assert enc(x, adj).shape == (3, topo.n_nodes, enc.out_dim), kind
+        for build_q, n_act in ((build_attacker_q, env.action_dims["attacker"]),
+                               (build_defender_q, env.action_dims["defender"])):
+            assert build_q(build_encoder(kind, topo, node_dim=F), topo)(x, adj).shape \
+                == (3, n_act), kind
+    print("ladder params", counts)
+    lo, hi = min(counts.values()), max(counts.values())
+    assert 380_000 <= lo and hi <= 420_000, counts
+    assert (hi - lo) / hi < 0.05, f"ladder encoders not within 5%: {counts}"
 
 
 def test_encoder_parity():

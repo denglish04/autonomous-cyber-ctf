@@ -1,0 +1,1178 @@
+{
+  "episodes": 1000,
+  "results": [
+    {
+      "env": {
+        "name": "legacy",
+        "procedural": false,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "max_steps": null
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 6.899,
+        "relational_len": 15.204,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.03246318607764391,
+        "relational_precision": 0.00774986638161411,
+        "local_evictions": 485.0,
+        "relational_evictions": 29.0,
+        "local_return": -126.043,
+        "relational_return": -214.599,
+        "return_gap": -88.556,
+        "return_gap_ci": [
+          -101.138225,
+          -75.346975
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.0,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 0,
+        "n_with_flow": 0
+      },
+      "label": "legacy"
+    },
+    {
+      "env": {
+        "name": "procedural",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.144,
+        "relational_len": 17.636,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.0457806506606052,
+        "relational_precision": 0.010084033613445379,
+        "local_evictions": 1289.0,
+        "relational_evictions": 54.0,
+        "local_return": -172.604,
+        "relational_return": -314.45,
+        "return_gap": -141.846,
+        "return_gap_ci": [
+          -156.0301,
+          -127.59487500000004
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24805591101486366,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 10159,
+        "n_with_flow": 0
+      },
+      "label": "procedural"
+    },
+    {
+      "env": {
+        "name": "procedural+crown_intel=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 7.819,
+        "relational_len": 7.176,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.0457806506606052,
+        "relational_precision": 0.010084033613445379,
+        "local_evictions": 1289.0,
+        "relational_evictions": 54.0,
+        "local_return": -172.604,
+        "relational_return": -314.45,
+        "return_gap": -141.846,
+        "return_gap_ci": [
+          -156.0301,
+          -127.59487500000004
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24805591101486366,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 10159,
+        "n_with_flow": 0
+      },
+      "label": "procedural+crown_intel"
+    },
+    {
+      "env": {
+        "name": "procedural+credentials=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": true,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 0.407,
+        "relational_win": 0.622,
+        "local_len": 46.288,
+        "relational_len": 41.954,
+        "gap": 0.215,
+        "gap_ci": [
+          0.176,
+          0.254
+        ]
+      },
+      "defender": {
+        "local_precision": 0.04794018472364756,
+        "relational_precision": 0.012343334599316368,
+        "local_evictions": 1308.0,
+        "relational_evictions": 65.0,
+        "local_return": -166.107,
+        "relational_return": -308.003,
+        "return_gap": -141.896,
+        "return_gap_ci": [
+          -156.19555,
+          -127.30345000000001
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.30497248828204604,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 9814,
+        "n_with_flow": 0
+      },
+      "label": "procedural+credentials"
+    },
+    {
+      "env": {
+        "name": "procedural+background_noise=0.08",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.08,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.112,
+        "relational_len": 18.282,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.06779418906950833,
+        "relational_precision": 0.035256410256410256,
+        "local_evictions": 2373.0,
+        "relational_evictions": 187.0,
+        "local_return": -102.139,
+        "relational_return": -286.142,
+        "return_gap": -184.003,
+        "return_gap_ci": [
+          -197.394375,
+          -171.01317500000002
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.16,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 45025,
+        "n_with_flow": 0
+      },
+      "label": "procedural+background_noise"
+    },
+    {
+      "env": {
+        "name": "procedural+lateral_traffic=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": true,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.144,
+        "relational_len": 17.636,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.0457806506606052,
+        "relational_precision": 0.04565986599412783,
+        "local_evictions": 1289.0,
+        "relational_evictions": 1213.0,
+        "local_return": -172.604,
+        "relational_return": -167.037,
+        "return_gap": 5.567,
+        "return_gap_ci": [
+          -4.7067,
+          15.734224999999983
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24805591101486366,
+        "p_comp_given_suspicion_and_uplink_flow": 0.24832082180956144,
+        "n_suspicious": 10159,
+        "n_with_flow": 10124
+      },
+      "label": "procedural+lateral_traffic"
+    },
+    {
+      "env": {
+        "name": "procedural+ground_truth_evict=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": true,
+        "protect_crown": false,
+        "hide_honeypot_kind": false,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.144,
+        "relational_len": 17.636,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.0602961432506887,
+        "relational_precision": 0.07440915805022157,
+        "local_evictions": 1751.0,
+        "relational_evictions": 403.0,
+        "local_return": -363.987,
+        "relational_return": -304.673,
+        "return_gap": 59.314,
+        "return_gap_ci": [
+          42.112825,
+          76.60024999999999
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24805591101486366,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 10159,
+        "n_with_flow": 0
+      },
+      "label": "procedural+ground_truth_evict"
+    },
+    {
+      "env": {
+        "name": "procedural+protect_crown=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": true,
+        "hide_honeypot_kind": false,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 11.144,
+        "relational_len": 17.636,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.04326727171698463,
+        "relational_precision": 0.013018867924528301,
+        "local_evictions": 1168.0,
+        "relational_evictions": 69.0,
+        "local_return": -179.226,
+        "relational_return": -307.573,
+        "return_gap": -128.347,
+        "return_gap_ci": [
+          -142.25947499999998,
+          -114.37895
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.24805591101486366,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 10159,
+        "n_with_flow": 0
+      },
+      "label": "procedural+protect_crown"
+    },
+    {
+      "env": {
+        "name": "procedural+hide_honeypot_kind=1",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": false,
+        "background_noise": 0.0,
+        "lateral_traffic": false,
+        "ground_truth_evict": false,
+        "protect_crown": false,
+        "hide_honeypot_kind": true,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 12.134,
+        "relational_len": 18.19,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.043806155955688666,
+        "relational_precision": 0.011987263532496722,
+        "local_evictions": 1214.0,
+        "relational_evictions": 64.0,
+        "local_return": -177.833,
+        "relational_return": -312.773,
+        "return_gap": -134.94,
+        "return_gap_ci": [
+          -148.923125,
+          -120.86905000000002
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.26078028747433263,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 10227,
+        "n_with_flow": 0
+      },
+      "label": "procedural+hide_honeypot_kind"
+    },
+    {
+      "env": {
+        "name": "relational",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 0.18,
+        "relational_win": 1.0,
+        "local_len": 55.496,
+        "relational_len": 12.674,
+        "gap": 0.82,
+        "gap_ci": [
+          0.796,
+          0.844
+        ]
+      },
+      "defender": {
+        "local_precision": 0.07601752928708504,
+        "relational_precision": 0.09179832140212293,
+        "local_evictions": 2654.0,
+        "relational_evictions": 2975.0,
+        "local_return": -343.57,
+        "relational_return": -308.103,
+        "return_gap": 35.467,
+        "return_gap_ci": [
+          20.388849999999998,
+          49.82439999999999
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.1984186674380484,
+        "p_comp_given_suspicion_and_uplink_flow": 0.34644113346243527,
+        "n_suspicious": 51855,
+        "n_with_flow": 25303
+      },
+      "label": "relational"
+    },
+    {
+      "env": {
+        "name": "relational+crown_intel=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": false,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 0.46,
+        "relational_win": 0.584,
+        "local_len": 44.953,
+        "relational_len": 42.825,
+        "gap": 0.124,
+        "gap_ci": [
+          0.085,
+          0.16202499999999964
+        ]
+      },
+      "defender": {
+        "local_precision": 0.07601752928708504,
+        "relational_precision": 0.09179832140212293,
+        "local_evictions": 2654.0,
+        "relational_evictions": 2975.0,
+        "local_return": -343.57,
+        "relational_return": -308.103,
+        "return_gap": 35.467,
+        "return_gap_ci": [
+          20.388849999999998,
+          49.82439999999999
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.1984186674380484,
+        "p_comp_given_suspicion_and_uplink_flow": 0.34644113346243527,
+        "n_suspicious": 51855,
+        "n_with_flow": 25303
+      },
+      "label": "relational-crown_intel"
+    },
+    {
+      "env": {
+        "name": "relational+credentials=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": false,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 1.0,
+        "relational_win": 1.0,
+        "local_len": 8.25,
+        "relational_len": 7.24,
+        "gap": 0.0,
+        "gap_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "defender": {
+        "local_precision": 0.06896958264560245,
+        "relational_precision": 0.08431989147860403,
+        "local_evictions": 2340.0,
+        "relational_evictions": 2735.0,
+        "local_return": -348.894,
+        "relational_return": -324.85,
+        "return_gap": 24.044,
+        "return_gap_ci": [
+          8.200325000000001,
+          39.077349999999996
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.1580212629266574,
+        "p_comp_given_suspicion_and_uplink_flow": 0.2980630492763762,
+        "n_suspicious": 48253,
+        "n_with_flow": 22871
+      },
+      "label": "relational-credentials"
+    },
+    {
+      "env": {
+        "name": "relational+background_noise=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.0,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 0.195,
+        "relational_win": 1.0,
+        "local_len": 55.008,
+        "relational_len": 12.748,
+        "gap": 0.805,
+        "gap_ci": [
+          0.779,
+          0.829
+        ]
+      },
+      "defender": {
+        "local_precision": 0.06685984875256201,
+        "relational_precision": 0.08342263898191561,
+        "local_evictions": 1892.0,
+        "relational_evictions": 2491.0,
+        "local_return": -343.28,
+        "relational_return": -326.963,
+        "return_gap": 16.317,
+        "return_gap_ci": [
+          -1.7861,
+          34.17237499999999
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.27235810747001604,
+        "p_comp_given_suspicion_and_uplink_flow": 0.2728566009104704,
+        "n_suspicious": 10589,
+        "n_with_flow": 10544
+      },
+      "label": "relational-background_noise"
+    },
+    {
+      "env": {
+        "name": "relational+lateral_traffic=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": false,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 0.18,
+        "relational_win": 1.0,
+        "local_len": 55.496,
+        "relational_len": 12.674,
+        "gap": 0.82,
+        "gap_ci": [
+          0.796,
+          0.844
+        ]
+      },
+      "defender": {
+        "local_precision": 0.07601752928708504,
+        "relational_precision": 0.0835832083958021,
+        "local_evictions": 2654.0,
+        "relational_evictions": 446.0,
+        "local_return": -343.57,
+        "relational_return": -297.971,
+        "return_gap": 45.599,
+        "return_gap_ci": [
+          30.122,
+          61.12784999999999
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.1984186674380484,
+        "p_comp_given_suspicion_and_uplink_flow": 0.0,
+        "n_suspicious": 51855,
+        "n_with_flow": 0
+      },
+      "label": "relational-lateral_traffic"
+    },
+    {
+      "env": {
+        "name": "relational+ground_truth_evict=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": false,
+        "protect_crown": true,
+        "hide_honeypot_kind": true,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 0.18,
+        "relational_win": 1.0,
+        "local_len": 55.496,
+        "relational_len": 12.674,
+        "gap": 0.82,
+        "gap_ci": [
+          0.796,
+          0.844
+        ]
+      },
+      "defender": {
+        "local_precision": 0.07337341879857054,
+        "relational_precision": 0.08555109601728929,
+        "local_evictions": 2587.0,
+        "relational_evictions": 2771.0,
+        "local_return": -91.629,
+        "relational_return": -90.225,
+        "return_gap": 1.404,
+        "return_gap_ci": [
+          -7.154024999999999,
+          10.032649999999991
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.1984186674380484,
+        "p_comp_given_suspicion_and_uplink_flow": 0.34644113346243527,
+        "n_suspicious": 51855,
+        "n_with_flow": 25303
+      },
+      "label": "relational-ground_truth_evict"
+    },
+    {
+      "env": {
+        "name": "relational+protect_crown=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": false,
+        "hide_honeypot_kind": true,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 0.18,
+        "relational_win": 1.0,
+        "local_len": 55.496,
+        "relational_len": 12.674,
+        "gap": 0.82,
+        "gap_ci": [
+          0.796,
+          0.844
+        ]
+      },
+      "defender": {
+        "local_precision": 0.0758748501035648,
+        "relational_precision": 0.09235534704679418,
+        "local_evictions": 2784.0,
+        "relational_evictions": 3071.0,
+        "local_return": -357.093,
+        "relational_return": -315.208,
+        "return_gap": 41.885,
+        "return_gap_ci": [
+          26.193450000000002,
+          57.506175
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.1984186674380484,
+        "p_comp_given_suspicion_and_uplink_flow": 0.34644113346243527,
+        "n_suspicious": 51855,
+        "n_with_flow": 25303
+      },
+      "label": "relational-protect_crown"
+    },
+    {
+      "env": {
+        "name": "relational+hide_honeypot_kind=0",
+        "procedural": true,
+        "n_core": [
+          3,
+          5
+        ],
+        "es_per_core": [
+          1,
+          2
+        ],
+        "aps_per_core": [
+          1,
+          2
+        ],
+        "iot_per_ap": [
+          1,
+          2
+        ],
+        "n_honeypots": [
+          1,
+          2
+        ],
+        "min_crown_core_dist": 2,
+        "n_max": null,
+        "t_max": null,
+        "crown_intel": true,
+        "credentials": true,
+        "background_noise": 0.08,
+        "lateral_traffic": true,
+        "ground_truth_evict": true,
+        "protect_crown": true,
+        "hide_honeypot_kind": false,
+        "max_steps": 60
+      },
+      "episodes": 1000,
+      "attacker": {
+        "local_win": 0.191,
+        "relational_win": 1.0,
+        "local_len": 55.409,
+        "relational_len": 12.695,
+        "gap": 0.809,
+        "gap_ci": [
+          0.785,
+          0.833
+        ]
+      },
+      "defender": {
+        "local_precision": 0.0757804632426989,
+        "relational_precision": 0.09152077941848075,
+        "local_evictions": 2709.0,
+        "relational_evictions": 3006.0,
+        "local_return": -352.092,
+        "relational_return": -313.745,
+        "return_gap": 38.347,
+        "return_gap_ci": [
+          22.72605,
+          54.124224999999996
+        ]
+      },
+      "detection_signal": {
+        "p_comp_given_suspicion": 0.19445614457348015,
+        "p_comp_given_suspicion_and_uplink_flow": 0.33705788111572116,
+        "n_suspicious": 49857,
+        "n_with_flow": 24343
+      },
+      "label": "relational-hide_honeypot_kind"
+    }
+  ]
+}

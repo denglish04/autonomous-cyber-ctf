@@ -23,6 +23,20 @@ from .feature_schema import (
 )
 from .topology_spec import Topology
 
+_LEGACY_CFG = None
+
+
+def _cfg(sim):
+    """The backend's EnvConfig (MininetBackend / older sims: legacy defaults)."""
+    global _LEGACY_CFG
+    cfg = getattr(sim, "cfg", None)
+    if cfg is None:
+        if _LEGACY_CFG is None:
+            from ..env.env_config import LEGACY
+            _LEGACY_CFG = LEGACY
+        cfg = _LEGACY_CFG
+    return cfg
+
 _KIND_SLOT = {
     "core": "kind_core", "ap": "kind_ap", "edge_server": "kind_edge_server",
     "honeypot": "kind_honeypot", "iot": "kind_iot", "attacker": "kind_attacker",
@@ -72,14 +86,20 @@ def _synth_flow(hs):
 
 def build_defender_graph(sim):
     topo = sim.topo
+    cfg = _cfg(sim)
     N = topo.n_nodes
     node_x = np.zeros((N, NODE_FEATURE_DIM), dtype=np.float32)
     comp_label = np.zeros(N, dtype=np.int64)
+    flow = getattr(sim, "infra_flow", None) or {}
 
     for name in topo.nodes:
         i = topo.index[name]
         kind = topo.kind[name]
+        if kind == "pad":
+            continue
         node_x[i, NI[_KIND_SLOT[kind]]] = 1.0
+        if i in flow:                              # lateral_traffic (infra nodes)
+            node_x[i, NI["lateral_flow"]] = float(flow[i])
         dev = topo.device.get(name)
         if dev in _DEV_SLOT:
             node_x[i, NI[_DEV_SLOT[dev]]] = 1.0
@@ -99,8 +119,12 @@ def build_defender_graph(sim):
         node_x[i, NI["rate_limited"]] = 1.0 if hs.rate_limited_port else 0.0
         node_x[i, NI["port_closed_frac"]] = 1.0 if hs.port_closed else 0.0
         node_x[i, NI["suspicion"]] = float(hs.suspicion)
-        flow = _synth_flow(hs)
-        node_x[i, NI["packet_rate"]:NI["packet_rate"] + 7] = flow
+        node_x[i, NI["packet_rate"]:NI["packet_rate"] + 7] = _synth_flow(hs)
+        if cfg.procedural and name == sim.crown:
+            node_x[i, NI["is_target"]] = 1.0       # the defender knows its own crown
+        if cfg.credentials:
+            node_x[i, NI["locked"]] = 1.0 if hs.locked else 0.0
+            node_x[i, NI["key_holder"]] = 1.0 if hs.key_holder else 0.0
         comp_label[i] = 1 if hs.compromised else 0
 
     def on_path(u, v):
@@ -117,6 +141,7 @@ def build_defender_graph(sim):
 
 def build_attacker_graph(sim):
     topo = sim.topo
+    cfg = _cfg(sim)
     N = topo.n_nodes
     node_x = np.zeros((N, NODE_FEATURE_DIM), dtype=np.float32)
     throttled = sim.attacker_ip in sim.rate_limited_ips
@@ -124,7 +149,16 @@ def build_attacker_graph(sim):
     for name in topo.nodes:
         i = topo.index[name]
         kind = topo.kind[name]
+        if kind == "pad":
+            continue
+        if kind == "honeypot" and cfg.hide_honeypot_kind:
+            kind = "edge_server"                   # no free honeypot label
         hs = sim.hosts.get(name)
+        if cfg.crown_intel:
+            # the attacker has the network map (kinds + edges) and target intel
+            node_x[i, NI[_KIND_SLOT[kind]]] = 1.0
+            if name == sim.crown:
+                node_x[i, NI["is_target"]] = 1.0
         # attacker node = its own foothold is always known
         if kind == "attacker":
             node_x[i, NI[_KIND_SLOT[kind]]] = 1.0
@@ -149,6 +183,9 @@ def build_attacker_graph(sim):
         node_x[i, NI["is_honeypot_known"]] = 1.0 if hs.k_trap_known else 0.0
         node_x[i, NI["rate_limited"]] = 1.0 if (throttled and hs.attacker_touched) else 0.0
         node_x[i, NI["port_closed_frac"]] = 1.0 if (hs.port_closed and hs.k_scanned) else 0.0
+        if cfg.credentials:
+            node_x[i, NI["locked"]] = 1.0 if hs.k_locked_known else 0.0
+            node_x[i, NI["key_holder"]] = 1.0 if hs.k_key_known else 0.0
         # suspicion: HIDDEN from attacker -> stays 0
         # flow features: attacker has no detection vantage -> stays 0
 

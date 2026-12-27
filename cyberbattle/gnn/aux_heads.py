@@ -22,9 +22,9 @@ class CompromiseHead(nn.Module):
         self.encoder = encoder
         self.cls = nn.Linear(encoder.out_dim, 2)
 
-    def forward(self, x):
-        return self.cls(self.encoder(x))   # [B, N, 2]
+    def forward(self, x, adj=None):
+        return self.cls(self.encoder(x, adj))   # [B, N, 2]
 
     @torch.no_grad()
-    def predict(self, x):
-        return self.forward(x).argmax(dim=-1)   # [B, N]
+    def predict(self, x, adj=None):
+        return self.forward(x, adj).argmax(dim=-1)   # [B, N]

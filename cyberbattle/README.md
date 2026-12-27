@@ -1,34 +1,66 @@
-# cyberbattle — GNN-context multi-agent DQN cyber range
+# cyberbattle (mrk_4): does graph reasoning help when the task needs it?
 
-Implements the mrk_3 design: an **attacker** and a **defender** agent play a
-cyber-battle over the SDN/IoT topology, each with a **swappable encoder**
-(GraphSAGE **GNN** vs flat **MLP**, both ~400k params) feeding a **DQN**. The two
-agents learn **simultaneously** (independent DQN self-play). The headline study
-is **GNN-vs-GNN** self-play versus **MLP-vs-MLP** self-play, over 5 seeds.
+An **attacker** and a **defender** learn simultaneously (independent DQN self-play)
+on an SDN/IoT network, each with a **swappable encoder** (~400k params) feeding a
+DQN. mrk_3 asked GNN vs MLP on one fixed 25-node network, where a node's own
+features were enough (a node-only scripted attacker won 100%), so the graph had
+nothing to add. mrk_4 makes the question fair:
+
+- **Random networks** (`procedural`): a new core-switch tree every episode, node
+  slots reshuffled, so nothing can be memorised.
+- **Relational mechanics** (`relational` preset; each is a flag, see
+  `env/env_config.py`): crown intel + map for the attacker, a locked crown whose key
+  sits on another host in its subnet, benign suspicion noise, east-west traffic on
+  the switches along an attack path, ground-truth eviction scoring, a protected
+  crown, and honeypots that no longer leak their kind.
+- **Winnability** (also `relational`): at most 2 traps armed at once, the attacker's
+  action resolves first within a step, potential-based shaping toward the crown, and
+  attacker rewards that make exploring cheaper than doing nothing (see docs/STATUS.md for
+  why the first runs never saw an attacker win).
+- **Encoder ladder**: `mlp` (node only), `mlp_id` (+ slot position), `mlp_flat`
+  (whole graph, no edges), `gnn` (2-layer GraphSAGE), `gnn_deep` (6-layer residual
+  GNN). If the GNNs beat `mlp_id`/`mlp_flat`, the edge comes from relations, not position.
+- **2x2**: attacker encoder x defender encoder, `gnn_deep` vs `mlp`.
+
+The legacy mrk_3 env is still there (`--env legacy`), byte-identical to mrk_3.
 
 One `CyberBattleEnv` runs on either of two backends behind an identical
 action/observation/reward contract:
 
 | backend          | speed | exploit outcome | use |
 |------------------|-------|-----------------|-----|
-| `SimBackend`     | fast  | probabilistic   | bulk training + the 2×5 matrix |
+| `SimBackend`     | fast  | probabilistic   | bulk training (2x2 + ladder) |
 | `MininetBackend` | real  | real nmap/hping3/vsftpd-backdoor/msf + probes | validation + demo |
+
+> **mrk_4 results are simulation results; no mrk_4 experiment runs on Mininet.**
+> Training (`training/self_play.py`) always builds the env on `SimBackend`, and
+> every eval (metrics, crossplay, generalize) reuses it. `MininetBackend` comes from
+> mrk_3 and supports only the **legacy** env: its constructor takes no env config,
+> so it falls back to the fixed 25-node poster network. It has none of the
+> relational mechanics (random topologies, credentials/keys, crown intel, lateral
+> traffic). The Mininet testbed (mrk_3, `scripts/sanity_check_actions.py`)
+> validated the action primitives the simulator models. Running the trained
+> relational agents on real Mininet would need a relational topology builder and
+> real versions of the key/credential mechanics.
 
 ### Hyperparameters (in `configs/`/`training/config.py`)
 DQN · replay 100k · γ 0.99 · lr 1e-3 · ε linear 1.0→0.1 over **40k** steps ·
 **50k** env steps · encoders ~400k params. ε decay is always 80% of the run
-(`--eps-decay-frac 0.8`), so `--steps 200000` gives the earlier 160k schedule.
-Conditions are attacker×defender encoder matchups `<atk>-<def>`: by default
-`mlp-mlp, gnn-gnn, mlp-gnn, gnn-mlp` (the defender's detector uses the defender's encoder).
+(`--eps-decay-frac 0.8`). One DQN update every 2 env steps (`--train-freq 2`; the
+target net still syncs every 1k env steps), one detector update every 4 (`--det-every 4`).
+Relational episodes last at most 60 steps. Conditions are encoder names or
+attacker×defender matchups `<atk>-<def>`; by default the 2x2
+`mlp-mlp, gnn_deep-gnn_deep, mlp-gnn_deep, gnn_deep-mlp` (the defender's detector uses
+the defender's encoder). 5 seeds (0–4).
 
 ## Layout
 ```
-graph_state/   topology_spec (from poster_top), feature_schema, graph_build (2 views)
-gnn/           encoder (GraphSAGE | MLP), q_heads (DQN), aux_heads (defender detection)
+graph_state/   topology_spec (poster topology), procedural (random networks), feature_schema, graph_build (2 views)
+gnn/           encoder (ladder: mlp, mlp_id, mlp_flat, gnn, gnn_deep), q_heads (DQN), aux_heads (defender detection)
 env/           cyberbattle_env, sim_backend (+ outcome hooks), mininet_backend, action_masking, rewards
 training/      dqn (buffer/target/ε), self_play (2 independent agents + detection head), train_loop, config
-eval/          metrics (curves + summary, matplotlib)
-scripts/       run_training, run_eval, sanity_check_actions (root), preflight
+eval/          metrics (CIs, factorial effects, figures), crossplay, generalize, play (shared), heuristics (scripted policies)
+scripts/       relational_gap + mechanic_sweep (env design checks), run_training, run_eval, sanity_check_actions (root), preflight, progress
 tests/         feature_extraction, attacker_view_isolation, encoder_parity, eviction, dqn_smoke, network_reset
 ../mininet_env/  real primitives: topology, attacker_actions, defender_actions, outcome_probes,
                  network_reset, msf, exploit/{listener,vuln_service}
@@ -46,16 +78,35 @@ uv run python -m cyberbattle.scripts.preflight   # shows what's available on thi
 `torch_geometric`); PettingZoo/gymnasium are optional (`--extra rl-extra`).
 
 ## Run (from the repo root)
+All mrk_4 conditions train with `--train-freq 2 --det-every 4` (the defaults) on the GPU.
 ```bash
-# fast end-to-end pipeline check (all 4 matchups, 1 seed, 2k steps):
-uv run python -m cyberbattle.training.train_loop --smoke --device cuda --jobs 3
+# env design check, nothing trained: graph-aware vs node-only scripted policies
+uv run python -m cyberbattle.scripts.relational_gap --env relational
+uv run python -m cyberbattle.scripts.mechanic_sweep --episodes 1000 --jobs 6   # each mechanic alone + leave-one-out
+uv run python -m cyberbattle.scripts.winnability    # can the attacker win; do rewards favour attacking?
 
-# 2×2 matchups × 3 seeds × 50k steps, 3 runs in parallel -> logs/history_*.json:
-uv run python -m cyberbattle.training.train_loop --device cuda --jobs 3 --seeds 0,1,2
+# static-opponent aside (before the 2x2): each side learns vs a fixed opponent
+uv run python -m cyberbattle.training.train_loop --env relational --conditions mlp,gnn_deep \
+    --seeds 0,1,2 --opponent static_defender --device cuda   # attacker learns; defender NOOPs
+uv run python -m cyberbattle.training.train_loop --env relational --conditions mlp,gnn_deep \
+    --seeds 0,1,2 --opponent static_attacker --device cuda   # defender learns; scripted attacker
+uv run python -m cyberbattle.scripts.static_report        # every row >= 0.95 -> run the 2x2
 
-# aggregate into logs/figures/learning_curves.png + logs/summary.json + 2×2 win table:
-uv run python -m cyberbattle.eval.metrics
+# pipeline check: the 7 unique conditions (2x2 + ladder), 1 seed, 2k steps
+uv run python -m cyberbattle.training.train_loop --smoke --env relational --conditions 2x2,ladder --jobs 3
+
+# full runs: 7 conditions x 5 seeds x 50k steps -> logs/relational/{history,ckpt}_*
+uv run python -m cyberbattle.training.train_loop --env relational --conditions 2x2,ladder \
+    --seeds 0,1,2,3,4 --device cuda --jobs 3 --skip-existing
+
+# analysis (all read logs/relational/):
+uv run python -m cyberbattle.eval.metrics      # last-K CIs, 2x2 factorial effects, ladder, figures/
+                                               # (defender_gap_2x2.png: atk win vs trained vs passive defender)
+uv run python -m cyberbattle.eval.crossplay --episodes 10 --jobs 8   # frozen tournament
+uv run python -m cyberbattle.eval.generalize --sizes 6-8,9-12 --jobs 8   # bigger held-out networks
 ```
+`--conditions` takes encoder names, `<atk>-<def>` matchups, and the groups `2x2` and
+`ladder`. Duplicates run once: the ladder's `mlp` is the 2x2's `mlp-mlp`.
 
 ## Real-Mininet track (root)
 ```bash
@@ -69,12 +120,12 @@ mrk_1 nor mrk_2 had.
 
 ## Tests
 ```bash
-for t in feature_extraction attacker_view_isolation encoder_parity eviction dqn_smoke network_reset; do
+for t in feature_extraction attacker_view_isolation encoder_parity eviction q_head \
+         detector_stability matchup dqn_smoke network_reset; do
   uv run python -m cyberbattle.tests.test_$t
 done
 ```
-The torch-free tests (features, attacker-view isolation) run anywhere; the rest
-skip cleanly without torch / root+Mininet.
+Tests cover both the legacy and the relational env. `network_reset` skips without root + Mininet.
 
 ## How the research question is measured
 - **Win rate / sample efficiency**: `attacker_winrate_eval` over steps, GNN vs MLP
@@ -84,7 +135,7 @@ skip cleanly without torch / root+Mininet.
 - Random play ≈ 0% attacker wins, a scripted oracle ≈ 100% vs a passive defender,
   so there is a wide, learnable gradient between the two for DQN to climb.
 
-## Design notes (important)
+## Design notes from mrk_3 (still apply)
 - **Detection has teeth (eviction).** A port/block defense (`CLOSE_PORT` /
   `RATE_LIMIT_PORT` / `BLOCK_REQUEST`) on a host that is compromised **and**
   *detectable* — its `suspicion ≥ SUSPICION_INTERDICT` (0.5) — **evicts** the
@@ -121,7 +172,7 @@ skip cleanly without torch / root+Mininet.
   its first disruption. (Early versions let the attacker farm +20/step by
   flooding forever and never learning to exploit — fixed.)
 
-## Verified behavior (abstract sim, this machine)
+## Verified behavior in mrk_3 (legacy env)
 - Oracle 100% / random 4% vs a passive defender → a real learning gradient (with
   exploit/flood now gated on the live reachable frontier).
 - **Eviction mechanism** (scripted-policy probe, `tests/test_eviction.py`): against a

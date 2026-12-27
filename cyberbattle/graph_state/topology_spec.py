@@ -44,7 +44,46 @@ def _spec():
     return mod
 
 
-class Topology:
+class BaseTopology:
+    """Shared surface of every topology (fixed poster graph or a procedural one).
+
+    Subclasses fill nodes/index/kind/edges/attackable/... and call _finalize(),
+    which precomputes neighbour lists in edge order (same iteration order the
+    original O(E) neighbors() scan produced, so BFS results are unchanged)."""
+
+    attacker_name = "atk"
+
+    def _finalize(self):
+        self._nbrs = {i: [] for i in range(len(self.nodes))}
+        for u, v in self.edges:
+            self._nbrs[u].append(v)
+            self._nbrs[v].append(u)
+
+    @property
+    def n_nodes(self) -> int:
+        return len(self.nodes)
+
+    @property
+    def n_targets(self) -> int:
+        return len(self.attackable)
+
+    def neighbors(self, node_id: int):
+        return self._nbrs.get(node_id, ())
+
+    def adjacency(self):
+        """[N, N] float32 0/1 adjacency with self-loops on real (non-pad) nodes."""
+        import numpy as np
+        N = self.n_nodes
+        A = np.zeros((N, N), dtype=np.float32)
+        for i, n in enumerate(self.nodes):
+            if self.kind.get(n) != "pad":
+                A[i, i] = 1.0
+        for u, v in self.edges:
+            A[u, v] = A[v, u] = 1.0
+        return A
+
+
+class Topology(BaseTopology):
     """Flattened, ordered view of the poster topology.
 
     Attributes
@@ -112,22 +151,7 @@ class Topology:
         self.edges = sorted(e)
         self.attackable = [n for n in order if self.kind[n] in ATTACKABLE_KINDS]
         self.attackable_index = {n: i for i, n in enumerate(self.attackable)}
-
-    # -- convenience ----------------------------------------------------------
-    @property
-    def n_nodes(self) -> int:
-        return len(self.nodes)
-
-    @property
-    def n_targets(self) -> int:
-        return len(self.attackable)
-
-    def neighbors(self, node_id: int):
-        for u, v in self.edges:
-            if u == node_id:
-                yield v
-            elif v == node_id:
-                yield u
+        self._finalize()
 
 
 DEVICE_KINDS = ("phone", "laptop", "watch", "camera", "car", "")  # "" = non-iot

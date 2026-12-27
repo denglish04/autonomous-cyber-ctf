@@ -38,9 +38,17 @@ NODE_FEATURES = [
     # dynamic flow features (mirrors flow_graphs._host_features 7-tuple)
     "packet_rate", "byte_rate", "tcp_ratio", "udp_ratio", "syn_ratio",
     "uniq_dst_ips", "uniq_dst_ports",
+    # ---- mrk_4 relational-env slots (appended; the legacy env never fills them
+    #      and slices them off, so legacy observations are byte-identical) ----
+    "is_target",      # the crown jewel (defender always; attacker with crown_intel)
+    "locked",         # host needs a subnet credential to exploit (revealed by scan)
+    "key_holder",     # host stores its subnet's credential (revealed by scan)
+    "lateral_flow",   # east-west traffic seen on an infra node (defender, decays)
 ]
 NODE_FEATURE_INDEX = {n: i for i, n in enumerate(NODE_FEATURES)}
 NODE_FEATURE_DIM = len(NODE_FEATURES)
+# The legacy (mrk_3) env uses only the first 28 slots: same tensors, same params.
+LEGACY_NODE_FEATURE_DIM = NODE_FEATURE_INDEX["is_target"]
 
 # Slots the attacker view must NEVER populate from ground truth.
 ATTACKER_HIDDEN_FEATURES = ("suspicion",)

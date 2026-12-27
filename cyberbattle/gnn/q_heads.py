@@ -48,42 +48,61 @@ class QNetwork(nn.Module):
         self.targeted_head = nn.Linear(tgt_in, len(self.targeted_types))
         self.global_head = nn.Linear(D, max(1, len(self.global_types)))
 
+        # q[:, t, :] = cat([targeted..., global...])[:, type_perm[t], :]  (one gather
+        # instead of a Python loop of slice-assignments per action type)
+        order = self.targeted_types + self.global_types
+        self.register_buffer("type_perm",
+                             torch.tensor([order.index(t) for t in range(n_action_types)],
+                                          dtype=torch.long), persistent=False)
+
         attackable_ids = [topo.index[n] for n in topo.attackable]
-        self.register_buffer("attackable_ids", torch.tensor(attackable_ids, dtype=torch.long))
+        # layout-specific -> not saved, so a policy can be rebuilt on a bigger layout
+        self.register_buffer("attackable_ids", torch.tensor(attackable_ids, dtype=torch.long),
+                             persistent=False)
 
     def set_detection_head(self, det_head):
         """Attach the (already-built) compromise head whose detached prediction
         feeds the targeted-action scoring. Shared by online and target nets."""
         self._det_ref[0] = det_head
 
-    def forward(self, x):
-        """x: [B, N, F] -> Q [B, n_types * n_targets]."""
-        h = self.encoder(x)                       # [B, N, D]
+    @torch.no_grad()
+    def detection_prob(self, x, adj=None):
+        """Detached P(compromised) per node [B, N, 1] from the attached detector, or
+        None. Compute it once and pass it as `det_prob` when several Q-nets (online,
+        target) score the same states, so the detector runs once, not per net."""
+        det = self._det_ref[0]
+        if not self.use_detection or det is None:
+            return None
+        return torch.softmax(det(x, adj), dim=-1)[:, :, 1:2]
+
+    def forward(self, x, adj=None, det_prob=None):
+        """x: [B, N, F], adj: optional [B, N, N] -> Q [B, n_types * n_targets].
+        det_prob: optional precomputed `detection_prob(x, adj)`."""
+        h = self.encoder(x, adj)                  # [B, N, D]
         B = h.shape[0]
         h_t = h[:, self.attackable_ids, :]        # [B, T, D]
-        g = h.mean(dim=1)                         # [B, D]
+        if adj is None:
+            g = h.mean(dim=1)                     # [B, D]
+        else:                                     # mean over real (non-pad) nodes
+            valid = torch.diagonal(adj, dim1=-2, dim2=-1).unsqueeze(-1)
+            g = (h * valid).sum(dim=1) / valid.sum(dim=1).clamp(min=1.0)
 
         if self.use_detection:
-            det = self._det_ref[0]
-            if det is not None:
-                # P(compromised) per node from the detector's OWN encoder (never
-                # trained by the DQN loss, so policy updates cannot collapse it)
-                with torch.no_grad():
-                    dprob = torch.softmax(det(x), dim=-1)[:, :, 1:2]
+            # P(compromised) per node from the detector's OWN encoder (never
+            # trained by the DQN loss, so policy updates cannot collapse it)
+            dprob = det_prob if det_prob is not None else self.detection_prob(x, adj)
+            if dprob is not None:
                 d_t = dprob[:, self.attackable_ids, :]        # [B, T, 1]
             else:                                              # not yet attached
                 d_t = h_t.new_zeros((B, h_t.shape[1], 1))
             h_t = torch.cat([h_t, d_t], dim=-1)   # [B, T, D+1]
 
-        q = x.new_zeros((B, self.n_types, self.n_targets))
-        tgt = self.targeted_head(h_t)             # [B, T, n_targeted]
-        for t in self.targeted_types:
-            q[:, t, :] = tgt[:, :, self.targeted_pos[t]]
-        if self.global_types:
-            glob = self.global_head(g)            # [B, n_global]
-            for t in self.global_types:
-                q[:, t, :] = glob[:, self.global_pos[t]].unsqueeze(1)  # broadcast over T
-        return q.reshape(B, self.n_types * self.n_targets)
+        T = self.n_targets
+        parts = [self.targeted_head(h_t).transpose(1, 2)]          # [B, n_targeted, T]
+        if self.global_types:                                      # broadcast over T
+            parts.append(self.global_head(g).unsqueeze(-1).expand(B, -1, T))
+        q = torch.cat(parts, dim=1).index_select(1, self.type_perm)  # [B, n_types, T]
+        return q.reshape(B, self.n_types * T)
 
 
 def build_attacker_q(encoder, topo):

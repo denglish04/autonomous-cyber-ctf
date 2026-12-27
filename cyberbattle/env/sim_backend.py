@@ -23,13 +23,16 @@ loss and stealth gains value. Eviction is not itself terminal; it feeds the cloc
 """
 from __future__ import annotations
 
+import copy
 from collections import deque
 from dataclasses import dataclass, field
 
 import numpy as np
 
 from ..graph_state.topology_spec import Topology
+from ..graph_state.procedural import ProceduralTopology, PaddedLayout
 from ..graph_state.feature_schema import AttackerAction as AA, DefenderAction as DA
+from .env_config import EnvConfig, LEGACY
 from .rewards import Rewards
 
 # ---- tunable outcome probabilities (abstract sim) ------------------------- #
@@ -49,6 +52,14 @@ SUSPICION_INTERDICT = 0.50   # a port/block defense on a compromised host above 
                              # suspicion detects + rolls back the foothold (eviction).
                              # Tuned so ONE clean exploit per pivot (peak susp ~0.36)
                              # stays below it, but re-exploiting/flooding/noise trips it.
+
+# ---- mrk_4 relational mechanics (only active when their EnvConfig flag is on) ---- #
+NOISE_SPIKE = (0.25, 0.55)   # benign suspicion spike size; an exploit adds 0.35, so a
+                             # host's own suspicion cannot tell attack from noise
+LATERAL_STEP = 1.0           # east-west flow added to each infra node on an attack path
+LATERAL_CAP = 3.0
+LATERAL_DECAY = 0.7
+HONEYPOT_TELL_PORTS = 4      # honeypots expose 4 ports (real hosts 1-3): a scan-only tell
 
 
 @dataclass
@@ -77,6 +88,11 @@ class HostState:
     k_vuln_known: bool = False
     k_owned: bool = False
     k_trap_known: bool = False
+    # credentials (EnvConfig.credentials)
+    locked: bool = False        # exploit needs a live foothold on a key holder in-subnet
+    key_holder: bool = False    # owning this host yields its subnet's credential
+    k_locked_known: bool = False
+    k_key_known: bool = False
 
 
 PORT_POOL = [21, 22, 23, 80, 139, 443, 445, 3306, 8080]
@@ -86,11 +102,23 @@ class SimBackend:
     name = "sim"
 
     def __init__(self, topo: Topology | None = None, max_steps: int = 200,
-                 rewards: Rewards | None = None):
-        self.topo = topo or Topology()
-        self.max_steps = max_steps
+                 rewards: Rewards | None = None, cfg: EnvConfig | None = None):
+        self.cfg = cfg or LEGACY
+        self.max_steps = self.cfg.max_steps or max_steps
         self.R = rewards or Rewards()
+        if self.cfg.reward_overrides:            # per-env reward changes (relational)
+            self.R = copy.deepcopy(self.R).apply_overrides(self.cfg.reward_overrides)
         self.rng = np.random.default_rng(0)
+        if self.cfg.procedural:
+            self.n_max, self.t_max = self.cfg.max_sizes()
+            # `layout` = the fixed padded shape the networks are built for; `topo`
+            # = this episode's real graph (regenerated on every reset).
+            self.layout = PaddedLayout(self.n_max, self.t_max)
+            self.topo = ProceduralTopology(np.random.default_rng(0), self.cfg,
+                                           self.n_max, self.t_max)
+        else:
+            self.topo = topo or Topology()
+            self.layout = self.topo
         self._reset_state()
 
     # --------------------------------------------------------------------- #
@@ -101,19 +129,30 @@ class SimBackend:
         self.attacker_ip = self.topo.ip.get(self.topo.attacker_name, "10.0.9.1")
         self.rate_limited_ips: set[str] = set()
         self.hosts: dict[str, HostState] = {}
+        self.infra_flow: dict[int, float] = {}   # node id -> east-west flow (lateral_traffic)
+        self.key_bonus_paid = False              # key_bonus is paid once per episode
+        self._crown_dist = None                  # node id -> hops to the crown (crown_shaping)
 
     def reset(self, seed: int | None = None):
         if seed is not None:
             self.rng = np.random.default_rng(seed)
+        if self.cfg.procedural:
+            self.topo = ProceduralTopology(self.rng, self.cfg, self.n_max, self.t_max)
         self._reset_state()
         t = self.topo
+        cfg = self.cfg
 
         # build host states
         real_hosts = []
         for n in t.attackable:
             kind = t.kind[n]
+            if kind == "pad":
+                continue
             is_hp = kind == "honeypot"
-            nports = int(self.rng.integers(1, 4))
+            if is_hp and cfg.hide_honeypot_kind:
+                nports = HONEYPOT_TELL_PORTS
+            else:
+                nports = int(self.rng.integers(1, 4))
             ports = set(self.rng.choice(PORT_POOL, size=nports, replace=False).tolist())
             hs = HostState(name=n, node_id=t.index[n], kind=kind,
                            is_honeypot=is_hp, open_ports=ports)
@@ -130,8 +169,29 @@ class SimBackend:
             if vuln:
                 hs.vuln_port = int(self.rng.choice(list(hs.open_ports)))
 
-        # crown jewel = the edge server farthest (hops) from entry
-        self.crown = self._pick_crown(real_hosts)
+        # crown jewel: legacy = the edge server farthest (hops) from entry;
+        # procedural = a random edge server on a far core (chosen by the generator)
+        self.crown = t.crown if cfg.procedural else self._pick_crown(real_hosts)
+
+        # credentials: the crown is locked. EVERY subnet (core switch) has one key
+        # holder — its credential opens locks in its own subnet only — so "grab a
+        # key" is not enough: the useful key is the one that shares the crown's
+        # core, a fact that lives in the graph, not on either node.
+        if cfg.credentials:
+            self.hosts[self.crown].locked = True
+            by_subnet = {}
+            for h in real_hosts:
+                if h.name != self.crown:
+                    by_subnet.setdefault(t.subnet[h.name], []).append(h)
+            for sub in sorted(by_subnet):
+                cands = by_subnet[sub]
+                key = cands[int(self.rng.integers(0, len(cands)))]
+                key.key_holder = True
+                if key.vuln_port is None:
+                    key.vuln_port = int(self.rng.choice(sorted(key.open_ports)))
+
+        if cfg.crown_shaping:
+            self._crown_dist = self._bfs_dist(t.index[self.crown])
 
         # initial reachable frontier = everything within INIT_RADIUS of entry
         self.reachable: set[int] = set()
@@ -195,17 +255,22 @@ class SimBackend:
         t = self.topo
         n_types = len(AA)
         mask = np.zeros((n_types, t.n_targets), dtype=bool)
+        useful = self.cfg.useful_actions_only
         for n, hs in self.hosts.items():
             ti = t.attackable_index[n]
             if hs.k_discovered and not hs.k_owned:
-                mask[AA.SCAN, ti] = True
+                # useful_actions_only: no rescans (a scan reveals nothing new)
+                mask[AA.SCAN, ti] = not (useful and hs.k_scanned)
                 # exploiting/flooding a host requires a *currently held* foothold
                 # adjacent to it (it must be in the live reachable frontier). Losing
                 # the pivot to eviction retracts reachability and closes the path,
                 # so detection actually gates whether the attacker can reach the crown.
                 if hs.k_scanned and hs.node_id in self.reachable:
-                    mask[AA.EXPLOIT, ti] = True
-                    mask[AA.FLOOD, ti] = True
+                    # useful_actions_only: exploit only a known vulnerability (a locked
+                    # crown still counts, so which key opens it stays the attacker's
+                    # problem); never re-flood a host that is already disrupted
+                    mask[AA.EXPLOIT, ti] = hs.k_vuln_known or not useful
+                    mask[AA.FLOOD, ti] = not (useful and hs.flood_disrupted)
         # global (typeless) actions: valid at any target slot but we canonicalise
         # on target 0.
         mask[AA.CANCEL_EXPLOIT, 0] = True
@@ -226,6 +291,15 @@ class SimBackend:
                 mask[DA.CLOSE_PORT, ti] = True
             if not hs.trap_armed and not hs.is_honeypot:
                 mask[DA.TRAP_SET, ti] = True
+        if self.cfg.trap_budget is not None and \
+                sum(h.trap_armed for h in self.hosts.values()) >= self.cfg.trap_budget:
+            mask[DA.TRAP_SET, :] = False          # budget spent: no more traps
+        if self.cfg.protect_crown:
+            # the crown is business-critical: it cannot be cut off or trapped, so the
+            # defender has to stop the attacker on the path, not at the door
+            ci = t.attackable_index[self.crown]
+            for a in (DA.RATE_LIMIT_PORT, DA.CLOSE_PORT, DA.TRAP_SET, DA.BLOCK_REQUEST):
+                mask[a, ci] = False
         mask[DA.NOOP, 0] = True
         return mask
 
@@ -248,15 +322,35 @@ class SimBackend:
             hs.attacker_touched = False
             hs.flooding = False
 
-        # ---- defender acts first (so it can catch a same-step flood) ------
-        dd, da = self._apply_defender(def_type, def_target, info)
-        r_def += dd
-        r_atk += da                      # eviction penalty, if any, hits the attacker
+        phi0 = self._phi() if self.cfg.crown_shaping else 0.0
+        if self.cfg.attacker_first:
+            # attacker resolves first: a foothold taken last step can be used now,
+            # before this step's eviction lands (both chose from the same observation)
+            ra_d, rd_d, terminal = self._apply_attacker(atk_type, atk_target, info)
+            r_atk += ra_d
+            r_def += rd_d
+            if not terminal:
+                dd, da = self._apply_defender(def_type, def_target, info)
+                r_def += dd
+                r_atk += da
+        else:
+            # ---- defender acts first (so it can catch a same-step flood) ------
+            dd, da = self._apply_defender(def_type, def_target, info)
+            r_def += dd
+            r_atk += da                      # eviction penalty, if any, hits the attacker
 
-        # ---- attacker acts ------------------------------------------------
-        ra_d, rd_d, terminal = self._apply_attacker(atk_type, atk_target, info)
-        r_atk += ra_d
-        r_def += rd_d
+            # ---- attacker acts ------------------------------------------------
+            ra_d, rd_d, terminal = self._apply_attacker(atk_type, atk_target, info)
+            r_atk += ra_d
+            r_def += rd_d
+
+        # ---- potential-based shaping toward the crown (crown_shaping) -------
+        # k * (phi' - phi): moving a foothold closer pays, losing one costs, and the
+        # episode total telescopes to k * (phi_T - phi_0) - no loop to farm
+        if self.cfg.crown_shaping:
+            shaped = self.cfg.crown_shaping * (self._phi() - phi0)
+            r_atk += shaped
+            info["shaping"] = shaped
 
         # ---- flood detection resolution -----------------------------------
         if not terminal:
@@ -264,9 +358,19 @@ class SimBackend:
             r_atk += da
             r_def += dd
 
+        # ---- benign background spikes (background_noise) -------------------
+        if self.cfg.background_noise > 0:
+            p = self.cfg.background_noise
+            for hs in self.hosts.values():
+                if self.rng.random() < p:
+                    hs.suspicion = min(1.0, hs.suspicion + float(self.rng.uniform(*NOISE_SPIKE)))
+
         # ---- suspicion decay ----------------------------------------------
         for hs in self.hosts.values():
             hs.suspicion *= SUSPICION_DECAY
+        if self.infra_flow:
+            self.infra_flow = {k: v * LATERAL_DECAY for k, v in self.infra_flow.items()
+                               if v * LATERAL_DECAY > 0.05}
 
         # ---- terminal checks ----------------------------------------------
         if terminal:
@@ -276,6 +380,13 @@ class SimBackend:
             self.winner = "defender"
             r_def += rd["successful_defense"]
             info["events"].append("defender_survives")
+
+        # ---- attacker time pressure + losing cost (0 in the legacy table) --------
+        # step: every step costs, so a loop of useless actions is not free;
+        # defeat: any defender win (trap or timeout) costs, so losing is not neutral
+        r_atk += ra.get("step", 0.0)
+        if self.done and self.winner == "defender":
+            r_atk += ra.get("defeat", 0.0)
 
         info["winner"] = self.winner
         return r_atk, r_def, self.done, info
@@ -316,7 +427,10 @@ class SimBackend:
             hs.blocked = True
             r_def = rd["block_request"]
             # false positive if the node had no recent attacker activity
-            if hs.suspicion < 0.1:
+            # (ground_truth_evict: if it is not actually compromised)
+            benign = (not hs.compromised) if self.cfg.ground_truth_evict \
+                else hs.suspicion < 0.1
+            if benign:
                 r_def += rd["block_false_positive"]
                 info["events"].append(f"block_false_positive:{name}")
             else:
@@ -331,8 +445,9 @@ class SimBackend:
         # against a hardened port. Discovery/knowledge stays monotonic — only the
         # foothold (and its pivot progress) is lost. This is what makes a noisy,
         # aggressive attacker self-defeating and gives stealth its value.
+        detectable = self.cfg.ground_truth_evict or hs.suspicion >= SUSPICION_INTERDICT
         if dtype in (DA.CLOSE_PORT, DA.RATE_LIMIT_PORT, DA.BLOCK_REQUEST) \
-                and hs.compromised and hs.suspicion >= SUSPICION_INTERDICT:
+                and hs.compromised and detectable:
             hs.compromised = False
             hs.k_owned = False
             self._recompute_reachable()       # the lost pivot retracts the frontier
@@ -363,6 +478,8 @@ class SimBackend:
         if hs is None or not hs.k_discovered:
             return ra["noop"], 0.0, False
         hs.attacker_touched = True
+        if self.cfg.lateral_traffic:
+            self._lateral(hs)
 
         if atype == AA.SCAN:
             was_scanned = hs.k_scanned
@@ -375,6 +492,8 @@ class SimBackend:
                 r += ra.get("discover_bonus", 0.0)   # first-time vuln discovery
             if vuln_known:
                 hs.k_vuln_known = True
+            hs.k_locked_known = hs.locked
+            hs.k_key_known = hs.key_holder
             self._reveal_within(hs.node_id, SCAN_RADIUS)
             info["events"].append(f"scan:{name}")
             return r, 0.0, False
@@ -397,6 +516,9 @@ class SimBackend:
                 return r, rd["trap_triggered"], True
             # real exploit attempt
             exploitable = (hs.vuln_port is not None and not hs.port_closed)
+            if exploitable and hs.locked and not self._has_key(hs):
+                info["events"].append(f"exploit_locked:{name}")
+                return r, 0.0, False
             if exploitable:
                 if self._exploit_success(hs, throttled):
                     hs.compromised = True
@@ -409,6 +531,11 @@ class SimBackend:
                         info["events"].append("attacker_wins")
                         return r, 0.0, True
                     r += ra.get("compromise_progress", 0.0)   # pivot progress
+                    if (hs.key_holder and not self.key_bonus_paid
+                            and self.topo.subnet[name] == self.topo.subnet[self.crown]):
+                        r += ra.get("key_bonus", 0.0)           # the key that opens the crown
+                        self.key_bonus_paid = True
+                        info["events"].append(f"crown_key:{name}")
                     return r, 0.0, False
             info["events"].append(f"exploit_fail:{name}")
             return r, 0.0, False
@@ -474,6 +601,53 @@ class SimBackend:
         p_det = P_FLOOD_DETECT_MITIGATED if mitigated else P_FLOOD_DETECT_PASSIVE
         return self.rng.random() < p_det
 
+    # ---- relational mechanics -------------------------------------------- #
+    def _phi(self):
+        """Shaping potential: -(hops from the crown to the nearest live foothold or
+        the entry point). 0 once the crown itself is compromised."""
+        d = self._crown_dist
+        far = max(d.values()) + 1
+        best = d.get(self.topo.index[self.topo.entry], far)
+        for hs in self.hosts.values():
+            if hs.compromised:
+                best = min(best, d.get(hs.node_id, far))
+        return -float(best)
+
+    def _has_key(self, hs):
+        """A locked host opens if the attacker holds a live foothold on a key
+        holder in the same subnet (the same core switch)."""
+        sub = self.topo.subnet[hs.name]
+        return any(h.compromised and h.key_holder and self.topo.subnet[h.name] == sub
+                   for h in self.hosts.values())
+
+    def _lateral(self, target):
+        """Attack traffic flows from the nearest live foothold (or the attacker's
+        own node) to the target; every switch/AP in between sees east-west flow.
+        Endpoints are not marked: the evidence sits on the neighbours."""
+        t = self.topo
+        src = target.node_id
+        parent = {src: None}
+        q = deque([src])
+        footholds = {h.node_id for h in self.hosts.values() if h.compromised and h is not target}
+        atk = t.index[t.attacker_name]
+        found = None
+        while q:
+            u = q.popleft()
+            if u != src and (u in footholds or u == atk):
+                found = u
+                break
+            for v in t.neighbors(u):
+                if v not in parent:
+                    parent[v] = u
+                    q.append(v)
+        if found is None:
+            return
+        u = parent[found]
+        while u is not None and u != src:
+            if t.kind[t.nodes[u]] in ("core", "ap"):
+                self.infra_flow[u] = min(LATERAL_CAP, self.infra_flow.get(u, 0.0) + LATERAL_STEP)
+            u = parent[u]
+
     # --------------------------------------------------------------------- #
     def _target_name(self, target_index):
         target_index = int(target_index) % self.topo.n_targets
@@ -487,4 +661,4 @@ class SimBackend:
     def observation(self):
         return {"step": self.step_i, "hosts": self.hosts, "reachable": self.reachable,
                 "attacker_ip": self.attacker_ip, "rate_limited_ips": self.rate_limited_ips,
-                "crown": self.crown}
+                "crown": self.crown, "infra_flow": self.infra_flow}
