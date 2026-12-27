@@ -1,6 +1,6 @@
 """Progress bar for a running train_loop matrix, read from its log file.
 
-Usage (from mrk_3/):
+Usage (from the repo root):
     python -m cyberbattle.scripts.progress logs_2x2_50k.log            # one snapshot
     python -m cyberbattle.scripts.progress logs_2x2_50k.log --watch 30  # refresh every 30s
 

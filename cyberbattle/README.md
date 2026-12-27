@@ -45,7 +45,7 @@ uv run python -m cyberbattle.scripts.preflight   # shows what's available on thi
 `torch` has cp314 CPU wheels (2.9/2.10). The GNN is hand-rolled (no
 `torch_geometric`); PettingZoo/gymnasium are optional (`--extra rl-extra`).
 
-## Run (from `mrk_3/`)
+## Run (from the repo root)
 ```bash
 # fast end-to-end pipeline check (all 4 matchups, 1 seed, 2k steps):
 uv run python -m cyberbattle.training.train_loop --smoke --device cuda --jobs 3
